@@ -9,3 +9,6 @@ Create a GitHub repository, upload these files at its root, then Settings > Page
 
 ## Notes
 Phase dates and targets are provisional and editable in Plan; weekly overrides take precedence. Position presets are illustrative. External metrics are optional; missing values are not zero. Match load estimate uses actual playing minutes times assumed RPE, unlike session load which uses logged duration. No historical workbook data is imported. JSON phase editing is intentionally basic. When updating cached assets, bump CACHE in sw.js. Back up before changing hosts or clearing browser data. The summary includes personal recovery notes; review before sharing.
+
+## v1.1 update
+Back up existing data in Review before replacing the files at the same hosting URL. The localStorage key is unchanged. New fields are optional; old records remain readable. Reopen the app online after deployment. Device metrics are manual entry. Zone-weighted load requires all five zone times; use consistent zone definitions. Bike work assumes average power covers the entered duration. Load shows cardiovascular totals and comparable bike session history. CSV and Markdown include the new metrics. No FIT import or personal HR competition benchmark yet.
