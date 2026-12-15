@@ -12,3 +12,6 @@ Phase dates and targets are provisional and editable in Plan; weekly overrides t
 
 ## v1.1 update
 Back up existing data in Review before replacing the files at the same hosting URL. The localStorage key is unchanged. New fields are optional; old records remain readable. Reopen the app online after deployment. Device metrics are manual entry. Zone-weighted load requires all five zone times; use consistent zone definitions. Bike work assumes average power covers the entered duration. Load shows cardiovascular totals and comparable bike session history. CSV and Markdown include the new metrics. No FIT import or personal HR competition benchmark yet.
+
+## v1.2 upgrade
+Back up your existing data from Review first. Replace all files in the existing GitHub Pages repository root, commit, and wait for deployment. The header should show V1.2. Storage key remains hockey-track-v1. If stale, hard refresh or unregister the old service worker without clearing site data. Activity tiles map to existing adherence categories; hockey Match objective selects the match category. Existing optional metrics are retained when editing. Phase editor replaces JSON. Browser testing was blocked in the build environment; verify on your device before relying on it.
