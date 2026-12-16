@@ -30,3 +30,6 @@ Export a fresh backup from v1.4. Replace application files on GitHub Pages, incl
 
 ## v1.5.1
 Australian display dates, known DBSP zero estimates, legacy bike profile completed interval estimates, and reusable weekly preset (save a planned week, apply once per selected week). No database changes. Historical snapshots are unchanged.
+
+## v1.6 visual refresh
+Replace all files in the existing GitHub Pages repository (including new refresh.js). Back up from More > Review first. No SQL changes; cloud.js and setup.sql are unchanged. Home dashboard preferences and dark mode are local to each device. More contains Library, Review and Compete. Calendar defaults to a selected day; Show full week restores the full list. Muscle map shows maximum recorded profile rating, not measured fatigue. Demand matrix highlights known nonzero counts without claiming comparable intensity thresholds. Performance prescription and FIT import are deferred. JavaScript syntax checked; live browser and cloud acceptance tests remain required.
