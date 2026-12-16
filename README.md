@@ -15,3 +15,12 @@ Back up existing data in Review before replacing the files at the same hosting U
 
 ## v1.2 upgrade
 Back up your existing data from Review first. Replace all files in the existing GitHub Pages repository root, commit, and wait for deployment. The header should show V1.2. Storage key remains hockey-track-v1. If stale, hard refresh or unregister the old service worker without clearing site data. Activity tiles map to existing adherence categories; hockey Match objective selects the match category. Existing optional metrics are retained when editing. Phase editor replaces JSON. Browser testing was blocked in the build environment; verify on your device before relying on it.
+
+## v1.3 upgrade
+Back up your existing data first. Replace all app files at the same URL, including the new profiles.js. The storage key is unchanged. Library supports manual profile creation and JSON import/export. Import creates a new version; logged sessions retain a snapshot. Enter completed reps/sets, then override comparable external metrics and select their source. Profile movement counts are planned efforts, not GPS threshold counts. Unknown metrics stay blank; totals can be partial. Stimulus totals are completed profile units, not physiological load or percentages. Use consistent units within a profile. No actual prescribed profiles are bundled.
+
+Example import (illustrative, not a prescription):
+```json
+{"name":"Example linear drill","modality":"Run","objective":"Acceleration","drills":[{"name":"20 m acceleration","reps":6,"metrics":{"distance":20,"acc":1,"cod":0}}]}
+```
+Strength drill metrics can include lowerSets, upperSets, heavySets, powerSets, eccSets, contacts; muscles maps named groups to 0–3; stimulus is Strength, Hypertrophy, Power or Stability / mobility; patterns is an array of movement labels from the editor. All metrics are per completed unit. No automatic safety or readiness score.
