@@ -27,3 +27,6 @@ Strength drill metrics can include lowerSets, upperSets, heavySets, powerSets, e
 
 ## v1.5 upgrade
 Export a fresh backup from v1.4. Replace application files on GitHub Pages, including extras.js. No SQL migration needed; existing account/cache keys and training_state schema are unchanged. Refresh both devices. Library > Add standard bike presets adds missing profiles and enriches matching original bike profiles with planned duration. Schedule supports multiple activities per day, rest markers, move and log actions. Review includes daily recovery and extended Markdown exports. Conflict resolution remains backup-and-reload, not automatic merging. Test on both devices before relying on the upgrade.
+
+## v1.5.1
+Australian display dates, known DBSP zero estimates, legacy bike profile completed interval estimates, and reusable weekly preset (save a planned week, apply once per selected week). No database changes. Historical snapshots are unchanged.
