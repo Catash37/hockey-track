@@ -24,3 +24,6 @@ Example import (illustrative, not a prescription):
 {"name":"Example linear drill","modality":"Run","objective":"Acceleration","drills":[{"name":"20 m acceleration","reps":6,"metrics":{"distance":20,"acc":1,"cod":0}}]}
 ```
 Strength drill metrics can include lowerSets, upperSets, heavySets, powerSets, eccSets, contacts; muscles maps named groups to 0–3; stimulus is Strength, Hypertrophy, Power or Stability / mobility; patterns is an array of movement labels from the editor. All metrics are per completed unit. No automatic safety or readiness score.
+
+## v1.5 upgrade
+Export a fresh backup from v1.4. Replace application files on GitHub Pages, including extras.js. No SQL migration needed; existing account/cache keys and training_state schema are unchanged. Refresh both devices. Library > Add standard bike presets adds missing profiles and enriches matching original bike profiles with planned duration. Schedule supports multiple activities per day, rest markers, move and log actions. Review includes daily recovery and extended Markdown exports. Conflict resolution remains backup-and-reload, not automatic merging. Test on both devices before relying on the upgrade.
