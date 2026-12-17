@@ -1,0 +1,113 @@
+'use strict';
+// Training exposure is separate from readiness; measured zone minutes are never inferred from profiles.
+const exposureManualKeys=['hardMinutes','aerobicPowerMinutes','repeatedHardReps'];
+const profileMetricNames={distance:'Known running distance (m)',prepDistance:'Preparation movement (m)',timedRunMinutes:'Prescribed timed running (min)',swerveReps:'Swerve drill reps',buildUpReps:'Build-up reps',directionDrills:'Direction-change drill reps',curveReps:'Curved drill reps',accelDrillReps:'Dedicated acceleration reps',aerobicPowerMinutes:'Aerobic-power work (min)',repeatedHardReps:'Repeated hard efforts',hardMinutes:'Hard work (min)',plannedMinutes:'Prescribed duration (min)'};
+function profileMetricLabel(k){return profileMetricNames[k]||neuroLabels[k]||metrics.find(x=>x[0]===k)?.[1]||k;}
+const activityPaths={Strength:'<path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12M3 12h3M18 12h3"/>',Bike:'<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 10 7l5 9.5h-9.5M10 7h3M15 16.5 18.5 16.5 15 6h3"/>',Aqua:'<path d="M2 7c3 0 3 3 5 3s3-3 5-3 3 3 5 3 3-3 5-3M2 13c3 0 3 3 5 3s3-3 5-3 3 3 5 3 3-3 5-3M2 19c3 0 3 3 5 3s3-3 5-3 3 3 5 3 3-3 5-3"/>',Run:'<path d="M4 7 8 4l5 6 5 2 3 4v3H5c-2 0-3-2-2-4l3-3zM6 12l3 2m1-5 2 2M3 17h17"/>',Hockey:'<path d="M17 3 9 17q-2 4-5 1l-2-2M19 4 11 19q-3 5-8 1"/><circle cx="19" cy="20" r="2"/>',SkiErg:'<path d="M4 21h16M7 20V4h10v16M9 7l3 8m3-8-3 8M10 15h4"/>',Other:'<path d="M12 5v14M5 12h14"/>'};
+function activityIcon(m){let k=m==='Swim'?'Aqua':m==='Assault bike'?'Bike':m;return `<svg class="activity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${activityPaths[k]||activityPaths.Other}</svg>`;}
+function exposureLogForm(s){return `<div class="form-card" id="exposure-log"><h3>Completed conditioning exposure</h3><p class="muted">Optional manual overrides. Blank uses completed profile reps if available; otherwise unknown. Explicit 0 = none. Record HR zone minutes separately in Device metrics.</p><label id="structured-field">Structured off-feet conditioning<select name="structuredConditioning"><option value="" ${!s.structuredConditioning?"selected":""}>Auto / unclassified</option><option value="yes" ${s.structuredConditioning==="yes"?"selected":""}>Structured conditioning</option><option value="no" ${s.structuredConditioning==="no"?"selected":""}>Supplementary / recovery class</option></select></label><div class="grid">${exposureManualKeys.map(k=>field(k,profileMetricLabel(k),s[k],'number',`min="0" step="${k==='repeatedHardReps'?'1':'any'}"`)).join('')}</div></div>`;}
+const physDefs=[['z2','Aerobic base · Zone 2','min'],['z34','Moderate–high intensity · Z3 + Z4','min'],['z45','High cardio intensity · Z4 + Z5','min'],['z5','Zone 5','min'],['aerobicPowerMinutes','Aerobic power · prescribed work','min'],['repeatedHardReps','Repeated hard efforts','reps'],['hardMinutes','Hard work','min'],['duration','Conditioning duration','min'],['load','Conditioning load','AU']];
+const mechDefs=[['distance','Running distance','m'],['hsr','High-speed running','m'],['sprint','Sprinting','m'],['acc','Recorded accelerations',''],['dec','Recorded decelerations',''],['hardDec','Hard decelerations',''],['cod','Recorded COD',''],['accelDrillReps','Acceleration drill reps','reps'],['buildUpReps','Build-up reps','reps'],['swerveReps','Swerve reps','reps'],['curveReps','Curved drill reps','reps'],['directionDrills','Direction-change drill reps','reps'],['prepDistance','Known prep movement','m'],['timedRunMinutes','Prescribed timed running','min']];
+const hrKeys=['z2','z34','z45','z5'];
+function conditioning(s){return [types[1],types[2],types[3],types[4]].includes(s.type);}
+function exposureValue(s,k,tournament=false){
+  if(k==='duration'||k==='load'){
+    const d=tournament&&s.type===types[4]?s.minutes:s.duration;
+    return present(d)&&(k==='duration'||present(s.rpe))?Number(d)*(k==='load'?Number(s.rpe):1):null;
+  }
+  if(k==='z34'||k==='z45'){const keys=k==='z34'?['z3','z4']:['z4','z5'];return keys.every(x=>present(s[x]))?keys.reduce((n,x)=>n+Number(s[x]),0):null}
+  if(present(s[k]))return Number(s[k]);
+  let t=effectiveTotals(s);if(present(t[k]))return Number(t[k]);
+  if(k==='aerobicPowerMinutes'&&s.objective==='VO2 max'&&present(t.hardMinutes))return Number(t.hardMinutes);
+  return null;
+}
+function exposureTotal(ss,k,tournament=false){let vals=ss.map(s=>exposureValue(s,k,tournament)).filter(present);return {value:vals.length?vals.reduce((n,x)=>n+x,0):null,reported:vals.length,eligible:ss.length};}
+function structuredStatus(s){if(s.type!==types[1])return null;if(s.structuredConditioning==='yes')return 'structured';if(s.structuredConditioning==='no')return 'supplementary';if(/recovery|aqua zumba/i.test(s.objective||s.profileSnapshot?.objective||''))return 'supplementary';if(['Aerobic base','VO2 max','Repeated efforts','Threshold','Explosive intervals'].includes(s.objective||s.profileSnapshot?.objective))return 'structured';return 'unclassified'}
+function structuredCounts(ss){let a=ss.filter(s=>s.type===types[1]);return Object.fromEntries(['structured','supplementary','unclassified'].map(k=>[k,a.filter(s=>structuredStatus(s)===k).length]));}
+function exposureReport(ss,tournament=false){return {offFeet:structuredCounts(ss),physiological:Object.fromEntries(physDefs.map(([k])=>[k,exposureTotal(ss.filter(conditioning),k,tournament)])),mechanical:Object.fromEntries(mechDefs.map(([k])=>[k,exposureTotal(ss.filter(isRunning),k,tournament)]))};}
+const rtrNames=['RTR Linear 1','RTR Linear 2','RTR Linear 3','RTR Curvilinear 1','RTR Curvilinear 2','RTR Curvilinear 3'];
+function rtrReference(){
+ const p=phase(),i=Math.round((new Date(week+'T12:00:00')-new Date(p.start+'T12:00:00'))/604800000);
+ if(!/return.to.run/i.test(p.name)||!rtrNames[i])return null;
+ const profile=library().filter(x=>x.name===rtrNames[i]&&!x.archived).sort((a,b)=>num(b.version)-num(a.version))[0];
+ if(!profile)return null;const count=num(targets().run);return {name:profile.name,count,partial:i>=3,totals:Object.fromEntries(Object.entries(aggregateProfile(profile,profile.drills.map(d=>d.reps)).totals).map(([k,v])=>[k,v*count]))};
+}
+function phaseExposureTargets(){
+ let p=phase(),off=/off.feet/i.test(p.name),rtr=/return.to.run/i.test(p.name),result={};
+ if(off||rtr)result={z2:{min:45,max:60},z34:{min:30},z45:{min:10,max:20},aerobicPowerMinutes:{min:12},repeatedHardReps:{min:12,max:18},load:{min:400,max:600}};
+ if(off){for(let [k] of mechDefs)result[k]={restricted:true};}
+ else {const ref=rtrReference();if(ref)for(const [k] of mechDefs){if(ref.totals[k]>0)result[k]={min:ref.totals[k],reference:true};}for(let [k] of mechDefs){if(present(targets()[k])&&Number(targets()[k])>0)result[k]={min:Number(targets()[k])};}}
+ return {...result,...(data.exposureTargets?.[p.start]||{})};
+}
+function tournamentExposureTargets(){
+ const b=data.bench,m=num(b.minutes)*num(b.games),rules={z2:{min:Math.round(m*75/378)},z34:{min:Math.round(m*245/378)},z45:{min:Math.round(m*.5)},z5:{min:Math.round(m*.1)},repeatedHardReps:{min:Math.round(m*100/378)},duration:{min:m},load:{min:m*num(b.rpe)}};
+ for(const k of ['distance','hsr','sprint'])if(num(b[k])>0)rules[k]={min:m*num(b[k])};
+ return {...rules,...(data.tournamentExposureTargets||{})};
+}
+function tournamentWindow(asOf=today()){const end=week>asOf?null:week<=asOf&&add(week,6)>=asOf?asOf:add(week,6),days=Math.max(1,num(data.bench.days)||9);return {end,days,sessions:end?between(add(end,1-days),end):[]};}
+function plannedExposure(p,k){
+ const profile=planProfile(p);if(!profile||!Array.isArray(profile.drills)||hrKeys.includes(k))return null;
+ const type=planType(p),phys=[types[1],types[2],types[3],types[4]].includes(type);
+ if(physDefs.some(d=>d[0]===k)?!phys:![types[2],types[3],types[4]].includes(type))return null;
+ const t=aggregateProfile(profile,profile.drills.map(d=>d.reps)).totals;
+ if(k==='duration')return present(t.plannedMinutes)?t.plannedMinutes:null;
+ if(k==='load')return present(t.plannedMinutes)&&present(profile.expectedRPE)?t.plannedMinutes*profile.expectedRPE:null;
+ if(k==='aerobicPowerMinutes'&&t[k]==null&&profile.objective==='VO2 max'&&present(t.hardMinutes))return t.hardMinutes;
+ return present(t[k])?t[k]:null;
+}
+function plannedIntent(p,k){
+ const c=recommendationProfile(planProfile(p));
+ if(!c)return false;
+ if(k==='z2')return c.intents.includes('base');
+ if(k==='z34'||k==='z45'||k==='z5')return c.hard;
+ return k==='load';
+}
+function exposureProjection(asOf=today()){
+ const ss=sessions().filter(s=>s.date<=asOf),pending=remainingPlans(asOf),report=exposureReport(ss);
+ const rows={};
+ for(const [k] of [...physDefs,...mechDefs]){
+  const phys=physDefs.some(d=>d[0]===k),actual=(phys?report.physiological:report.mechanical)[k];
+  const quantities=pending.map(p=>plannedExposure(p,k)).filter(present);
+  rows[k]={...actual,planned:quantities.length?quantities.reduce((a,b)=>a+b,0):null,plannedReporting:quantities.length,intended:pending.filter(p=>plannedIntent(p,k)).map(p=>p.name)};
+ }
+ return {rows,pending:pending.map(p=>({id:p.id,date:p.date,name:p.name,modality:p.modality})),rtrReference:rtrReference()};
+}
+function displayExposure(v){return !present(v)?'—':Number(Number(v).toFixed(1)).toLocaleString('en-AU');}
+function exposureRow(k,l,u,a,rule,isPhase){
+ const v=a.value,planned=isPhase?a.planned:null,projected=(v??0)+(planned??0),hasTarget=rule&&!rule.restricted&&present(rule.min)&&rule.min>0;
+ let status='',tone='neutral',label='';
+ if(rule?.restricted){status=v>0?'Recorded impact — review':'No impact prescribed';tone=v>0?'warn':'neutral'}
+ if(hasTarget){
+  label=' / '+displayExposure(rule.min)+(present(rule.max)?'–'+displayExposure(rule.max):'')+' '+u;
+  if(rule.reference){status='Prescribed reference';tone='neutral'}
+  else if(v!==null&&v>=rule.min){status=present(rule.max)&&v>rule.max?'Above guide':'Complete';tone=status==='Complete'?'good':'warn'}
+  else if(isPhase&&planned!==null&&projected>=rule.min){status=k==='load'?'Estimated with plan':'Covered by plan';tone='plan'}
+  else if(isPhase&&a.intended?.length){status='Stimulus planned';tone='plan'}
+  else if(v===null&&a.eligible){status='Not recorded'}
+  else if(isPhase&&planned!==null){status=displayExposure(Math.max(0,rule.min-projected))+' '+u+' after plan';tone='warn'}
+  else if(isPhase){status=v===null?'Not logged':displayExposure(Math.max(0,rule.min-v))+' '+u+' remaining';tone=v===null?'neutral':'warn'}
+  else if(v!==null){status=Math.round(v/rule.min*100)+'% of benchmark';tone='plan'}
+ }
+ let details=[];
+ if(a.eligible)details.push(a.reported+'/'+a.eligible+' reporting');
+ if(planned!==null)details.push('+'+displayExposure(planned)+' '+u+(k==='load'?' estimated':' planned'));
+ if(isPhase&&a.intended?.length&&v!==null&&hasTarget&&v<rule.min||isPhase&&a.intended?.length&&v===null&&hasTarget)details.push(k==='load'?'Actual load depends on duration and RPE':'HR response not forecast');
+ const donePct=hasTarget?Math.min(100,(v??0)/rule.min*100):0,planPct=hasTarget?Math.max(0,Math.min(100-donePct,(planned??0)/rule.min*100)):0;
+ return `<div class="exposure-item"><div class="exposure-row"><div><b>${esc(l)}</b><small>${displayExposure(v)}${v!==null?' '+u:''}${esc(label)}</small></div>${status?`<span class="exposure-status ${tone}">${esc(status)}</span>`:''}</div>${hasTarget?`<div class="projected-bar" role="img" aria-label="${esc(displayExposure(v)+' recorded, '+displayExposure(planned)+' planned')}"><i class="actual" style="width:${donePct}%"></i><i class="expected" style="width:${planPct}%"></i></div>`:''}${details.length?`<small class="muted exposure-detail">${esc(details.join(' · '))}</small>`:''}</div>`;
+}
+function exposureDashboard(){
+ const mode=uiPrefs.exposureMode==='mechanical'?'mechanical':'physiological',scope=uiPrefs.exposureScope==='tournament'?'tournament':'phase',isPhase=scope==='phase',defs=mode==='mechanical'?mechDefs:physDefs,win=tournamentWindow(),projection=exposureProjection(),t=isPhase?phaseExposureTargets():tournamentExposureTargets(),report=isPhase?null:exposureReport(win.sessions,true),rows=isPhase?projection.rows:report[mode];
+ const toggle=(kind,options,selected)=>`<div class="exposure-toggle">${options.map(([v,l])=>`<button type="button" data-exposure-${kind}="${v}" class="${v===selected?'active':''}" aria-pressed="${v===selected}">${l}</button>`).join('')}</div>`;
+ const rtr=projection.rtrReference,loadRow=report?.physiological.load,loadTarget=t.load?.min;
+ const matches=loadRow?.value!=null&&loadTarget>0?loadRow.value/loadTarget*num(data.bench.games):null;
+ let intro=isPhase?'Selected week · completed + remaining scheduled work':win.end?`Rolling ${win.days} days ending ${displayDate(win.end)} · indicative Nationals benchmark`:'Future week · no completed rolling window';
+ if(isPhase&&mode==='mechanical'&&rtr)intro+=` · Draft ${rtr.count} × ${rtr.name}: ${displayExposure(rtr.totals.distance)} m known prescribed distance${rtr.partial?' (excludes unresolved D-strafe / box distances)':''}. Not a catch-up target.`;
+ let comparison=!isPhase&&mode==='physiological'&&matches!==null?`<div class="exposure-headline"><strong>${Math.round(loadRow.value/loadTarget*100)}%</strong><div><b>Conditioning load vs Nationals</b><small>About ${matches.toFixed(1)} match equivalents · ${loadRow.reported}/${loadRow.eligible} reporting</small></div></div>`:'';
+ return section('Training exposure',toggle('mode',[['physiological','Physiological'],['mechanical','Mechanical']],mode)+toggle('scope',[['phase','Phase'],['tournament','Tournament']],scope)+`<p class="muted">${esc(intro)}</p>${comparison}${isPhase?'<div class="exposure-legend"><span><i></i>Completed</span><span><i></i>Scheduled / estimated</span></div>':''}${defs.map(([k,l,u])=>exposureRow(k,l,u,rows[k],t[k],isPhase)).join('')}${isPhase&&mode==='mechanical'&&rtr?`<details><summary>Prescribed weekly reference</summary>${mechDefs.filter(([k])=>present(rtr.totals[k])).map(([k,l,u])=>`<p>${esc(l)}: ${displayExposure(rtr.totals[k])} ${u}</p>`).join('')}<p class="muted">Actual completed drills and scheduled profiles drive the bars, not this reference.</p></details>`:''}<p class="muted">${mode==='mechanical'?'Profile distances may omit unresolved drill paths; drill reps are not device threshold events.':'Conditioning and hockey only; strength excluded. Zones overlap (Z3+4 and Z4+5 share Z4); never add them. Log all actual zone minutes, including explicit zero. '+(!isPhase?'Matches use reported playing minutes for duration and load; recorded HR may include bench time. Repeated efforts are a rough proxy, not equivalent across activities.':'Planned HR is a qualitative stimulus only; planned load is estimated only when a profile has an expected whole-session RPE.')}${!isPhase?' Indicative comparison, not a readiness score.':' Targets are guides, not minimum safe doses.'}</p><button type="button" id="${isPhase?'editExposure':'editTournamentExposure'}">${isPhase?'Edit phase targets':'Edit tournament benchmark'}</button>`);
+}
+function tournamentExposureSettings(){
+ const t=tournamentExposureTargets();
+ return section('Tournament physiological benchmark',`<p class="muted">Indicative high-minute defensive-midfield / half-back comparison, not a validated target. Defaults scale with games × playing minutes and assumed match RPE above. Saving here overrides individual metrics; blank = monitor. Reset restores scaled defaults.</p><form id="tournamentExposureForm"><div class="grid">${physDefs.map(([k,l,u])=>field(k,l+' ('+u+')',t[k]?.min,'number','min="0" step="any"')).join('')}</div><button>Save tournament targets</button> <button type="button" class="secondary" id="resetTournamentExposure">Reset defaults</button></form>`);
+}
+function exposureSettings(){let p=phase(),t=phaseExposureTargets();return section('Training exposure targets',`<p class="muted">For ${esc(p.name)}. Blank minimum = monitor. Set zero to restrict the metric. Maximum is a planning guide, not a requirement. Changes apply to this phase; existing weekly and session records stay unchanged.</p><form id="exposureTargetsForm">${[...physDefs,...mechDefs].map(([k,l,u])=>`<div class="grid">${field(k+'_min',`${l} min (${u||'count'})`,t[k]?.restricted?0:t[k]?.min,'number','min="0" step="any"')}${field(k+'_max',`${l} max`,t[k]?.max,'number','min="0" step="any"')}</div>`).join('')}<button>Save exposure targets</button></form>`);}
+function bindExposure(){document.querySelectorAll('[data-exposure-mode]').forEach(b=>b.onclick=()=>{uiPrefs.exposureMode=b.dataset.exposureMode;prefSave();render()});document.querySelectorAll('[data-exposure-scope]').forEach(b=>b.onclick=()=>{uiPrefs.exposureScope=b.dataset.exposureScope;prefSave();render()});bind('editExposure',()=>{go('Plan');$('#exposureTargetsForm')?.scrollIntoView({block:'start'})});bind('editTournamentExposure',()=>{go('Compete');$('#tournamentExposureForm')?.scrollIntoView({block:'start'})});bind('resetTournamentExposure',()=>{if(confirm('Restore scaled tournament defaults?')){delete data.tournamentExposureTargets;save();render()}});form('tournamentExposureForm',v=>{let out={};for(const [k] of physDefs){out[k]=v[k]===''||num(v[k])===0?null:{min:Number(v[k])}}data.tournamentExposureTargets=out});form('exposureTargetsForm',v=>{let out={};for(let [k] of [...physDefs,...mechDefs]){let a=v[k+'_min']===''?null:Number(v[k+'_min']),b=v[k+'_max']===''?null:Number(v[k+'_max']);if(b!==null&&(a===null||b<a||(a===0&&b>0)))throw Error('Check min/max for '+k);const old=phaseExposureTargets()[k];if(old?.reference&&a===old.min&&b===null)continue;out[k]=a===null?null:a===0?{restricted:true}:{min:a,...(b===null?{}:{max:b})}};(data.exposureTargets??={})[phase().start]=out;});if($('#session')){let f=$('#session');let vis=()=>{$('#exposure-log').hidden=f.elements.modality.value==='Strength';$('#structured-field').hidden=f.elements.type.value!==types[1];};f.addEventListener('input',vis);f.addEventListener('change',vis);f.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',vis));vis();}}
