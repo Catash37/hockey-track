@@ -1,15 +1,21 @@
-# Hockey Track v1.7 — Road to Nationals 2027
+# Hockey Track v1.7.1 — Road to Nationals 2027
 
-Cumulative upgrade from v1.6.1 (and v1.6.2). Static mobile-first PWA hosted at your existing GitHub Pages URL, using your existing Supabase sign-in and private training-state record. **No Supabase SQL, key, account, environment or local-storage migration is required.**
+Cumulative upgrade from v1.7, v1.6.1 and v1.6.2. Static mobile-first PWA hosted at your existing GitHub Pages URL, using your existing Supabase sign-in and private training-state record. **No Supabase SQL, key, account, environment or local-storage migration is required.**
 
-## Upgrade from v1.6.1
+## Upgrade from v1.7 (or earlier)
 
 1. Open the current app while online and check that your training data is synced. In More → Review, download a fresh JSON backup. Keep it safe; this contains personal training and recovery data.
 2. Extract the release ZIP. Upload all 14 files (not the enclosing folder) to the root of your existing GitHub Pages repository, replacing the matching files and adding new ones. Commit once. Wait for Pages to deploy. The original hosting URL stays the same.
-3. Open the app online on your laptop. Check the header reads **V1.7** and your existing account data remains present. If the old UI persists, refresh online or update the service worker without deleting website data. On your phone reopen the home-screen app online. Confirm the version and sync.
-4. More → Library → Import profile(s): select **Hockey-Track-v1.7-session-profiles.json**, supplied separately. This single file includes the 19 new profiles from the skipped release plus recovery options. An identical reimport is skipped; changed prescriptions create a version. Existing DBSP and other profiles remain intact. No backups need restoring. You do not need to import the older individual JSON files.
+3. Open the app online on your laptop. Check the header reads **V1.7.1** and your existing account data remains present. If the old UI persists, refresh online or update the service worker without deleting website data. On your phone reopen the home-screen app online. Confirm the version and sync.
+4. If you have already imported the v1.7 session library, skip this step; no profile reimport is needed for v1.7.1. Otherwise More → Library → Import profile(s): select **Hockey-Track-v1.7-session-profiles.json**, supplied separately. This single file includes the 19 new profiles from the skipped release plus recovery options. An identical reimport is skipped; changed prescriptions create a version. Existing DBSP and other profiles remain intact. No backups need restoring. You do not need to import the older individual JSON files.
 5. For BIKE01 and BIKE02, the consolidated import may create a newer version. Use the latest version for future plans. Existing scheduled entries and weekly presets keep their original profile IDs. To switch a future scheduled session, remove and recreate it using the desired new profile (or update the preset before using it again). Historical session snapshots stay unchanged. Archive older versions only if you no longer want them in new profile selections; a planned or historical use still resolves its original profile. Do not delete a profile that you still need.
 6. Review Plan phase dates and targets (especially the return-to-run start and planned six weeks). Change phase dates and weekly overrides only as needed. The upgrade does not change your saved phase dates, training plan or clinical restrictions.
+
+## v1.7.1 — Weekly demand matrix
+
+Load → Weekly demand matrix now has All / S&C / Physiological / Mechanical views, a daily breakdown, and a weekly total column. It uses the same completed exposure calculations as Home with separate categories so strength HR cannot inflate conditioning, and profile drill counts cannot be confused with GPS-measured events. No scheduled work enters this matrix. Supplementary aqua contributes actual physiological exposure but does not count toward the structured conditioning gauge unless explicitly classified. Values are displayed to one decimal where needed. A dash means unavailable (including days with no eligible sessions); explicit zero remains zero; an asterisk marks partial reporting, so a total may be a lower bound. Shade intensity is relative to each row's maximum recorded day in the selected week, not an absolute intensity threshold or cross-week fatigue assessment. The table scrolls horizontally on small screens with sticky demand labels, and the selected view is a local UI preference.
+
+No new session profiles or database changes. All original v1.7 features are maintained. The new matrix was tested in the simulated app for exact agreement with Home exposure values, appropriate filtering, future and planned-work exclusion, null and zero handling, partial values, fractional exposure, and all four views. Real phone/browser rendering remains to be checked after deployment.
 
 ## What changed
 
@@ -30,7 +36,7 @@ Cumulative upgrade from v1.6.1 (and v1.6.2). Static mobile-first PWA hosted at y
 
 ## Quick acceptance checks after deployment
 
-- Header V1.7; sign in to the same account on both devices; current sessions, weekly preset, DBSP profiles, phase dates and recovery entries visible. Confirm sync status before editing on another device.
+- Header V1.7.1; sign in to the same account on both devices; current sessions, weekly preset, DBSP profiles, phase dates and recovery entries visible. Confirm sync status before editing on another device.
 - Import the JSON once, confirm 19 new/updated definitions, then use the latest version for new schedules.
 - Home: switch all four exposure controls; view phase and rolling tournament. Check monitor-only metrics and unknown HR appear without simulated zone minutes. 
 - Schedule an imported bike profile in a suitable slot; confirm the projected prescription, estimated load and Next Priority update. Log the activity from its planned card; confirm it appears once and actual reps/HR replace the planned contribution. The full session history below remains a separate browsing list.

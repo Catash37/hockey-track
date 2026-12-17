@@ -15,3 +15,26 @@
 .recommend-card{padding:14px;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow-wrap:anywhere}.recommend-card:first-of-type{border-color:var(--teal)}.recommend-title{display:flex;align-items:flex-start;gap:10px}.recommend-title .activity-icon{width:25px;height:25px;color:var(--teal);margin-top:1px}.recommend-title b{font-size:16px;line-height:1.35}.recommend-title small{font-size:12px;margin-top:3px}.recommend-card p{margin:10px 0 5px;font-size:14px}.recommend-card .recommend-dose{font-size:13px;color:var(--muted);margin-top:5px}.recommend-card>small{font-size:12px;margin-top:4px}.recommend-card button{display:block;width:100%;margin-top:12px;font-size:14px;font-weight:600}.recommend-notes p{font-size:13px;line-height:1.45;color:var(--muted);margin:9px 0}.recommend-notes{margin-top:12px}.recommend-card button:active{opacity:.85}html[data-theme=dark] .recommend-status:not(.is-planned){color:#fbbf24}
 /* v1.7: actual and scheduled exposure use the existing navy/sky-blue palette. */
 .exposure-item{padding:9px 0;border-bottom:1px solid var(--line)}.exposure-item:last-of-type{border-bottom:0}.exposure-item .exposure-row{margin:2px 0 7px}.exposure-item .exposure-row small{font-size:13px;color:var(--muted);margin-top:4px}.exposure-status{font-size:11px;font-weight:700;white-space:normal;text-align:right;max-width:45%;border-radius:12px;padding:4px 8px;background:var(--line);color:inherit}.exposure-status.good{background:#dcefe4;color:#21643d}.exposure-status.warn{background:#fae8d4;color:#8a4e20}.exposure-status.plan{background:#dcecf9;color:#205a87}.projected-bar{display:flex;height:8px;border-radius:8px;background:var(--line);overflow:hidden}.projected-bar i{height:100%;flex:none}.projected-bar .actual{background:#254b78}.projected-bar .expected{background:#7dc5ef}.exposure-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.exposure-legend span{display:flex;align-items:center;gap:5px}.exposure-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;background:#254b78}.exposure-legend span+span i{background:#7dc5ef}.exposure-detail{display:block;margin-top:5px}.exposure-headline{display:flex;align-items:center;gap:14px;border-radius:12px;background:var(--line);padding:12px;margin:12px 0}.exposure-headline strong{font-size:30px;font-weight:800;line-height:1}.exposure-headline small{display:block;margin-top:3px}.recommend-scheduled .secondary{margin-top:6px}.recommend-scheduled small{display:block}
+
+/* v1.7.1 — completed demand matrix, same metrics as Training Exposure. */
+.demand-toggle{flex-wrap:wrap}
+.demand-toggle button{min-width:0;padding:7px 6px;font-size:12px}
+.demand-scroll{overflow-x:auto;max-width:100%;padding-bottom:4px;border-radius:9px;overscroll-behavior-x:contain}
+.demand-table{border-collapse:separate;border-spacing:4px;width:100%;min-width:680px;table-layout:fixed;font-size:12px;font-variant-numeric:tabular-nums}
+.demand-table th,.demand-table td{padding:6px 4px;text-align:center;vertical-align:middle}
+.demand-table thead th{font-size:11px;font-weight:700;white-space:nowrap}
+.demand-table th:first-child{width:168px;text-align:left;position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:2px 0 0 var(--surface)}
+.demand-table thead th:first-child{z-index:2}
+.demand-table tbody th[scope=row]{font-weight:500;line-height:1.2}
+.demand-table tbody th[scope=row] small{display:inline;color:var(--muted);font-size:10px;font-weight:400}
+.demand-table td{white-space:nowrap;border-radius:4px}
+.demand-table .demand-group th{background:var(--bg);border-radius:5px;color:var(--ink);font-weight:700;text-align:left;padding:7px 8px;position:static;box-shadow:none}
+.demand-table .demand-total{font-weight:700;background:var(--bg);color:var(--ink);border-left:2px solid var(--line);min-width:72px}
+.demand-table th.demand-total{width:76px;white-space:normal}
+.demand-table .h1,.demand-table .h2,.demand-table .h0{color:#142d4e}
+.demand-table .hx{color:var(--muted)}
+.demand-table sup{font-weight:800;font-size:10px;margin-left:1px}
+.demand-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;font-size:11px;color:var(--muted);margin:10px 0 5px}
+.demand-legend span{display:inline-flex;gap:5px;align-items:center}
+.demand-legend i{width:13px;height:13px;display:inline-block;border-radius:3px;flex-shrink:0}
+@media(max-width:480px){.demand-table{min-width:630px;border-spacing:3px;font-size:11px}.demand-table th:first-child{width:132px}.demand-table th.demand-total{width:66px}.demand-toggle button{font-size:11px;padding:6px 3px}.demand-table td,.demand-table th{padding:6px 3px}}
