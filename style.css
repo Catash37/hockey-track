@@ -38,3 +38,34 @@
 .demand-legend span{display:inline-flex;gap:5px;align-items:center}
 .demand-legend i{width:13px;height:13px;display:inline-block;border-radius:3px;flex-shrink:0}
 @media(max-width:480px){.demand-table{min-width:630px;border-spacing:3px;font-size:11px}.demand-table th:first-child{width:132px}.demand-table th.demand-total{width:66px}.demand-toggle button{font-size:11px;padding:6px 3px}.demand-table td,.demand-table th{padding:6px 3px}}
+
+/* v1.8 — distinct monitor bars, compact recovery controls and actionable schedule cards. */
+.projected-bar.monitor-bar .actual{background:#7196b9}.projected-bar.monitor-bar .expected{background:#b6d8ee}
+.monitor-scale{display:flex;justify-content:space-between;color:var(--muted);margin-top:3px;font-size:11px}
+.check-label{font-weight:700;margin:12px 0 5px}
+.check-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.check-options.sleep-options{grid-template-columns:repeat(5,minmax(0,1fr))}
+.check-option{display:block;position:relative;margin:0;min-width:0}
+.check-option input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.check-option span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 3px;min-height:58px;line-height:1.2;cursor:pointer;font-size:13px}
+.check-option small{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.sleep-options .check-option span{min-height:42px}
+.check-option input:checked+span{background:#dcecf9;color:#142d4e;border:2px solid #347fbe;padding:8px 2px}
+.check-option input:focus-visible+span{outline:2px solid var(--teal);outline-offset:2px}
+.check-option input:checked+span small{color:#345978}
+.check-symptoms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.check-symptoms label,.recovery-action{display:flex;align-items:center;gap:8px;padding:6px 0}
+.check-symptoms input,.recovery-action input{width:auto;accent-color:#347fbe;flex-shrink:0}
+.recovery-status{border-left:4px solid var(--teal);border-radius:9px;padding:10px 12px;background:var(--bg);margin:7px 0 14px}
+.recovery-status.caution{border-left-color:#d58e41}.recovery-status.hold{border-left-color:#a54542}
+.recovery-status p{margin:6px 0;font-size:13px}
+.recovery-proposal{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0 14px}
+.recovery-action{border-bottom:1px solid var(--line);align-items:flex-start}
+.recovery-action small{display:block;color:var(--muted);margin-top:4px}
+.recovery-proposal button{margin-top:10px}
+.scheduled-link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;color:var(--ink);background:var(--bg);box-shadow:none;font-weight:400;border:0;border-left:3px solid var(--teal);border-radius:9px;margin:7px 0;padding:11px 12px}
+.scheduled-link span:last-child{font-size:24px;color:var(--teal);line-height:1}
+.scheduled-link small{display:block;color:var(--muted);font-size:12px}
+.scheduled-link:focus-visible,.plan-highlight{outline:2px solid var(--teal);outline-offset:2px}
+.plan-highlight{background:var(--bg)}
+@media(max-width:380px){.check-option span{font-size:11px}.check-option small{font-size:9px}.check-options{gap:3px}}

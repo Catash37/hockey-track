@@ -10,6 +10,16 @@ const physDefs=[['z2','Aerobic base · Zone 2','min'],['z34','Moderate–high in
 const mechDefs=[['distance','Running distance','m'],['hsr','High-speed running','m'],['sprint','Sprinting','m'],['acc','Recorded accelerations',''],['dec','Recorded decelerations',''],['hardDec','Hard decelerations',''],['cod','Recorded COD',''],['accelDrillReps','Acceleration drill reps','reps'],['buildUpReps','Build-up reps','reps'],['swerveReps','Swerve reps','reps'],['curveReps','Curved drill reps','reps'],['directionDrills','Direction-change drill reps','reps'],['prepDistance','Known prep movement','m'],['timedRunMinutes','Prescribed timed running','min']];
 const hrKeys=['z2','z34','z45','z5'];
 function conditioning(s){return [types[1],types[2],types[3],types[4]].includes(s.type);}
+function purposefulConditioning(s){return s.type===types[1]?structuredStatus(s)==='structured':[types[2],types[3],types[4]].includes(s.type);}
+function physiologicalEligible(s,k){return k==='load'?purposefulConditioning(s):conditioning(s);}
+function purposefulPlan(p){return planType(p)===types[1]?!!recommendationProfile(planProfile(p)):[types[2],types[3],types[4]].includes(planType(p));}
+function estimatedOverallPlanLoad(p){const profile=planProfile(p);if(!profile||!present(profile.expectedRPE))return null;const t=aggregateProfile(profile,profile.drills.map(d=>d.reps)).totals;return present(t.plannedMinutes)?t.plannedMinutes*Number(profile.expectedRPE):null;}
+function overallLoadTrend(asOf=today()){
+ const current=between(add(asOf,-6),asOf),previous=between(add(asOf,-13),add(asOf,-7));
+ const actual=exposureTotal(current,'load'),prior=exposureTotal(previous,'load');
+ const pending=remainingPlans(asOf),estimates=pending.map(estimatedOverallPlanLoad).filter(present),weekActual=exposureTotal(sessions().filter(s=>s.date<=asOf),'load');
+ return {actual,prior,change:prior.value>0&&actual.value!==null?(actual.value/prior.value-1)*100:null,weekActual,weeklyPlannedKnown:estimates.length?estimates.reduce((a,b)=>a+b,0):null,estimatedPlans:estimates.length,pendingPlans:pending.length};
+}
 function exposureValue(s,k,tournament=false){
   if(k==='duration'||k==='load'){
     const d=tournament&&s.type===types[4]?s.minutes:s.duration;
@@ -24,7 +34,7 @@ function exposureValue(s,k,tournament=false){
 function exposureTotal(ss,k,tournament=false){let vals=ss.map(s=>exposureValue(s,k,tournament)).filter(present);return {value:vals.length?vals.reduce((n,x)=>n+x,0):null,reported:vals.length,eligible:ss.length};}
 function structuredStatus(s){if(s.type!==types[1])return null;if(s.structuredConditioning==='yes')return 'structured';if(s.structuredConditioning==='no')return 'supplementary';if(/recovery|aqua zumba/i.test(s.objective||s.profileSnapshot?.objective||''))return 'supplementary';if(['Aerobic base','VO2 max','Repeated efforts','Threshold','Explosive intervals'].includes(s.objective||s.profileSnapshot?.objective))return 'structured';return 'unclassified'}
 function structuredCounts(ss){let a=ss.filter(s=>s.type===types[1]);return Object.fromEntries(['structured','supplementary','unclassified'].map(k=>[k,a.filter(s=>structuredStatus(s)===k).length]));}
-function exposureReport(ss,tournament=false){return {offFeet:structuredCounts(ss),physiological:Object.fromEntries(physDefs.map(([k])=>[k,exposureTotal(ss.filter(conditioning),k,tournament)])),mechanical:Object.fromEntries(mechDefs.map(([k])=>[k,exposureTotal(ss.filter(isRunning),k,tournament)]))};}
+function exposureReport(ss,tournament=false){return {offFeet:structuredCounts(ss),physiological:Object.fromEntries(physDefs.map(([k])=>[k,exposureTotal(ss.filter(s=>physiologicalEligible(s,k)),k,tournament)])),mechanical:Object.fromEntries(mechDefs.map(([k])=>[k,exposureTotal(ss.filter(isRunning),k,tournament)]))};}
 const rtrNames=['RTR Linear 1','RTR Linear 2','RTR Linear 3','RTR Curvilinear 1','RTR Curvilinear 2','RTR Curvilinear 3'];
 function rtrReference(){
  const p=phase(),i=Math.round((new Date(week+'T12:00:00')-new Date(p.start+'T12:00:00'))/604800000);
@@ -51,7 +61,7 @@ function plannedExposure(p,k){
  if(physDefs.some(d=>d[0]===k)?!phys:![types[2],types[3],types[4]].includes(type))return null;
  const t=aggregateProfile(profile,profile.drills.map(d=>d.reps)).totals;
  if(k==='duration')return present(t.plannedMinutes)?t.plannedMinutes:null;
- if(k==='load')return present(t.plannedMinutes)&&present(profile.expectedRPE)?t.plannedMinutes*profile.expectedRPE:null;
+ if(k==='load')return purposefulPlan(p)?estimatedOverallPlanLoad(p):null;
  if(k==='aerobicPowerMinutes'&&t[k]==null&&profile.objective==='VO2 max'&&present(t.hardMinutes))return t.hardMinutes;
  return present(t[k])?t[k]:null;
 }
@@ -72,6 +82,11 @@ function exposureProjection(asOf=today()){
  }
  return {rows,pending:pending.map(p=>({id:p.id,date:p.date,name:p.name,modality:p.modality})),rtrReference:rtrReference()};
 }
+function monitorScale(k,u,value){
+ const first=u==='m'?(k==='distance'||k==='prepDistance'?500:100):u==='AU'?100:10;
+ const scales=[first,first*5,first*10,first*20,first*50,first*100,first*200,first*500,first*1000];
+ return scales.find(x=>x>=value)||Math.ceil(value/scales.at(-1))*scales.at(-1);
+}
 function displayExposure(v){return !present(v)?'—':Number(Number(v).toFixed(1)).toLocaleString('en-AU');}
 function exposureRow(k,l,u,a,rule,isPhase){
  const v=a.value,planned=isPhase?a.planned:null,projected=(v??0)+(planned??0),hasTarget=rule&&!rule.restricted&&present(rule.min)&&rule.min>0;
@@ -85,15 +100,19 @@ function exposureRow(k,l,u,a,rule,isPhase){
   else if(isPhase&&a.intended?.length){status='Stimulus planned';tone='plan'}
   else if(v===null&&a.eligible){status='Not recorded'}
   else if(isPhase&&planned!==null){status=displayExposure(Math.max(0,rule.min-projected))+' '+u+' after plan';tone='warn'}
-  else if(isPhase){status=v===null?'Not logged':displayExposure(Math.max(0,rule.min-v))+' '+u+' remaining';tone=v===null?'neutral':'warn'}
+  else if(isPhase){status='Nothing scheduled';tone='warn'}
   else if(v!==null){status=Math.round(v/rule.min*100)+'% of benchmark';tone='plan'}
  }
+ if(!hasTarget&&!rule?.restricted){status='Monitoring';tone='neutral'}
  let details=[];
+ if(isPhase&&hasTarget&&projected<rule.min&&!a.intended?.length&&(planned??0)===0)details.push('No planned exposure');
  if(a.eligible)details.push(a.reported+'/'+a.eligible+' reporting');
  if(planned!==null)details.push('+'+displayExposure(planned)+' '+u+(k==='load'?' estimated':' planned'));
  if(isPhase&&a.intended?.length&&v!==null&&hasTarget&&v<rule.min||isPhase&&a.intended?.length&&v===null&&hasTarget)details.push(k==='load'?'Actual load depends on duration and RPE':'HR response not forecast');
- const donePct=hasTarget?Math.min(100,(v??0)/rule.min*100):0,planPct=hasTarget?Math.max(0,Math.min(100-donePct,(planned??0)/rule.min*100)):0;
- return `<div class="exposure-item"><div class="exposure-row"><div><b>${esc(l)}</b><small>${displayExposure(v)}${v!==null?' '+u:''}${esc(label)}</small></div>${status?`<span class="exposure-status ${tone}">${esc(status)}</span>`:''}</div>${hasTarget?`<div class="projected-bar" role="img" aria-label="${esc(displayExposure(v)+' recorded, '+displayExposure(planned)+' planned')}"><i class="actual" style="width:${donePct}%"></i><i class="expected" style="width:${planPct}%"></i></div>`:''}${details.length?`<small class="muted exposure-detail">${esc(details.join(' · '))}</small>`:''}</div>`;
+ const scale=hasTarget?rule.min:monitorScale(k,u,projected);
+ const donePct=Math.min(100,(v??0)/scale*100),planPct=Math.max(0,Math.min(100-donePct,(planned??0)/scale*100));
+ const bar=`<div class="projected-bar ${hasTarget?'':'monitor-bar'}" role="img" aria-label="${esc(displayExposure(v)+' recorded, '+displayExposure(planned)+' planned; '+(hasTarget?'target ':'display scale ')+displayExposure(scale)+' '+u)}"><i class="actual" style="width:${donePct}%"></i><i class="expected" style="width:${planPct}%"></i></div>`;
+ return `<div class="exposure-item"><div class="exposure-row"><div><b>${esc(l)}</b><small>${displayExposure(v)}${v!==null?' '+u:''}${esc(label)}</small></div>${status?`<span class="exposure-status ${tone}">${esc(status)}</span>`:''}</div>${bar}${!hasTarget?`<div class="monitor-scale"><small>0</small><small>${displayExposure(scale)} ${esc(u)} · scale, not target</small></div>`:''}${details.length?`<small class="muted exposure-detail">${esc(details.join(' · '))}</small>`:''}</div>`;
 }
 function exposureDashboard(){
  const mode=uiPrefs.exposureMode==='mechanical'?'mechanical':'physiological',scope=uiPrefs.exposureScope==='tournament'?'tournament':'phase',isPhase=scope==='phase',defs=mode==='mechanical'?mechDefs:physDefs,win=tournamentWindow(),projection=exposureProjection(),t=isPhase?phaseExposureTargets():tournamentExposureTargets(),report=isPhase?null:exposureReport(win.sessions,true),rows=isPhase?projection.rows:report[mode];
@@ -103,7 +122,7 @@ function exposureDashboard(){
  let intro=isPhase?'Selected week · completed + remaining scheduled work':win.end?`Rolling ${win.days} days ending ${displayDate(win.end)} · indicative Nationals benchmark`:'Future week · no completed rolling window';
  if(isPhase&&mode==='mechanical'&&rtr)intro+=` · Draft ${rtr.count} × ${rtr.name}: ${displayExposure(rtr.totals.distance)} m known prescribed distance${rtr.partial?' (excludes unresolved D-strafe / box distances)':''}. Not a catch-up target.`;
  let comparison=!isPhase&&mode==='physiological'&&matches!==null?`<div class="exposure-headline"><strong>${Math.round(loadRow.value/loadTarget*100)}%</strong><div><b>Conditioning load vs Nationals</b><small>About ${matches.toFixed(1)} match equivalents · ${loadRow.reported}/${loadRow.eligible} reporting</small></div></div>`:'';
- return section('Training exposure',toggle('mode',[['physiological','Physiological'],['mechanical','Mechanical']],mode)+toggle('scope',[['phase','Phase'],['tournament','Tournament']],scope)+`<p class="muted">${esc(intro)}</p>${comparison}${isPhase?'<div class="exposure-legend"><span><i></i>Completed</span><span><i></i>Scheduled / estimated</span></div>':''}${defs.map(([k,l,u])=>exposureRow(k,l,u,rows[k],t[k],isPhase)).join('')}${isPhase&&mode==='mechanical'&&rtr?`<details><summary>Prescribed weekly reference</summary>${mechDefs.filter(([k])=>present(rtr.totals[k])).map(([k,l,u])=>`<p>${esc(l)}: ${displayExposure(rtr.totals[k])} ${u}</p>`).join('')}<p class="muted">Actual completed drills and scheduled profiles drive the bars, not this reference.</p></details>`:''}<p class="muted">${mode==='mechanical'?'Profile distances may omit unresolved drill paths; drill reps are not device threshold events.':'Conditioning and hockey only; strength excluded. Zones overlap (Z3+4 and Z4+5 share Z4); never add them. Log all actual zone minutes, including explicit zero. '+(!isPhase?'Matches use reported playing minutes for duration and load; recorded HR may include bench time. Repeated efforts are a rough proxy, not equivalent across activities.':'Planned HR is a qualitative stimulus only; planned load is estimated only when a profile has an expected whole-session RPE.')}${!isPhase?' Indicative comparison, not a readiness score.':' Targets are guides, not minimum safe doses.'}</p><button type="button" id="${isPhase?'editExposure':'editTournamentExposure'}">${isPhase?'Edit phase targets':'Edit tournament benchmark'}</button>`);
+ return section('Training exposure',toggle('mode',[['physiological','Physiological'],['mechanical','Mechanical']],mode)+toggle('scope',[['phase','Phase'],['tournament','Tournament']],scope)+`<p class="muted">${esc(intro)}</p>${comparison}${isPhase?'<div class="exposure-legend"><span><i></i>Completed</span><span><i></i>Scheduled / estimated</span></div>':''}${defs.map(([k,l,u])=>exposureRow(k,l,u,rows[k],t[k],isPhase)).join('')}${isPhase&&mode==='mechanical'&&rtr?`<details><summary>Prescribed weekly reference</summary>${mechDefs.filter(([k])=>present(rtr.totals[k])).map(([k,l,u])=>`<p>${esc(l)}: ${displayExposure(rtr.totals[k])} ${u}</p>`).join('')}<p class="muted">Actual completed drills and scheduled profiles drive the bars, not this reference.</p></details>`:''}<p class="muted">${mode==='mechanical'?'Profile distances may omit unresolved drill paths; drill reps are not device threshold events.':'Conditioning load counts purposeful work, running and hockey; supplementary aqua still contributes actual HR and overall load. Strength HR excluded. Zones overlap (Z3+4 and Z4+5 share Z4); never add them. Log all actual zone minutes, including explicit zero. '+(!isPhase?'Matches use reported playing minutes for duration and load; recorded HR may include bench time. Repeated efforts are a rough proxy, not equivalent across activities.':'Planned HR is a qualitative stimulus only; planned load is estimated only when a profile has an expected whole-session RPE.')}${!isPhase?' Indicative comparison, not a readiness score.':' Targets are guides, not minimum safe doses.'}</p><button type="button" id="${isPhase?'editExposure':'editTournamentExposure'}">${isPhase?'Edit phase targets':'Edit tournament benchmark'}</button>`);
 }
 function tournamentExposureSettings(){
  const t=tournamentExposureTargets();
