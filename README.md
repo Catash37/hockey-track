@@ -1,10 +1,14 @@
-# Hockey Track v1.9 — 28 December 2026
+# Hockey Track v1.9.1 — 28 December 2026
+
+## v1.9.1 — conditional restart support
+
+Get back on track is visible only during the current week when two avoidable scheduled sessions were missed, or after a previous week with two avoidable misses, any missed prescribed RTR, or two missed strength sessions. Recovery-adjusted sessions, optional aqua/yoga/rest, replacements, and future sessions do not trigger it. Two completed strength sessions remain acceptable in RTR. Last-week prompts disappear when relevant training resumes; current-week prompts clear when the underlying shortfall resolves.
 
 ## Upgrade your existing GitHub Pages app
 
 1. In v1.8, wait for **All changes synced**, then export a JSON backup in More → Review / Export. Keep it safe. Existing cloud data and profile IDs are retained: do not run a database reset or re-import profiles you already installed.
 2. Unzip this release. Upload/replace the browser files at the root of your existing Hockey Track repository: index.html, all .js files, style.css, icon.png, manifest.webmanifest and optionally README.md. Do not overwrite your Supabase database. Do not upload the optional SQL setup to GitHub unless you want it in your source repository (it has no secrets, but the SQL is meant for Supabase).
-3. Wait for GitHub Pages deployment, reload the app on your computer, and check that the heading says V1.9. Then close and reopen the home-screen app on your phone. If the previous build persists, reload from the browser and reopen the installed app; avoid clearing local storage until pending edits are safely synced.
+3. Wait for GitHub Pages deployment, reload the app on your computer, and check that the heading says V1.9.1. Then close and reopen the home-screen app on your phone. If the previous build persists, reload from the browser and reopen the installed app; avoid clearing local storage until pending edits are safely synced.
 4. Check that your existing sessions, daily check-ins, plans, library, phase and tournament targets are intact. Test a small edit, confirm sync and verify it on the other device before doing your first live running checklist.
 
 ## Garmin activity import — no additional secrets or deployment for the already working function

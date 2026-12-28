@@ -155,8 +155,64 @@ let restReviewDate=null;
 function restQualityCard(){let d=restReviewDate||today(),r=data.restQuality?.[d]||{},items=[['sleep','Protected sleep opportunity'],['fuel','Regular fuelling'],['hydrate','Stayed hydrated'],['rest','Protected time to recover']];return section('Intentional rest','<p>'+esc(displayDate(d))+' · '+(rests().includes(d)?'Planned full rest':'Not marked as full rest')+'</p><form id="restQualityForm"><input type="hidden" name="date" value="'+esc(d)+'">'+items.map(([k,l])=>'<label><input type="checkbox" name="'+k+'" '+(r[k]?'checked':'')+'> '+l+'</label>').join('')+'<label><input type="checkbox" name="confirmed" '+(r.confirmed?'checked':'')+'> I protected today as a full rest day</label><button>Save recovery habits</button></form><p class="muted">Optional habits, not a health score. Rest does not need to be earned.</p>');}
 function recoveryTrendCard(){let ds=Object.values(recovery()).filter(r=>r.date<=today()).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14).reverse();return section('Recovery trends · last 14 reports',ds.length?ds.map(r=>'<div class="trend-row"><span>'+shortDate(r.date)+'</span><span>'+esc(recoveryFeeling(r)||'—')+'</span><span>Sleep '+esc(r.sleep||'—')+'</span><span>Knee '+esc(r.knee??'—')+'</span></div>').join('')+'<p class="muted">Review trends alongside workload; missing reports are not evidence of good recovery.</p>':'No recovery reports yet.');}
 function recoveryOnlyPage(){return recoveryCheckInPage()+garminHealthCard()+restQualityCard()+recoveryTrendCard();}
+// Restart support is conditional on genuinely missed prescribed / purposeful work.
+function restartPlanKind(p){
+ if(['Rest','Yoga','Other'].includes(p.modality)||optionalPlan(p))return null;
+ if(p.modality==='Strength')return 'strength';
+ if(p.modality==='Run')return 'run';
+ if(p.modality==='Hockey')return 'hockey';
+ if(offFeetModality(p.modality))return 'cardio';
+ return null;
+}
+function restartSessionKind(s){
+ if(s.type===types[0])return 'strength';
+ if(s.type===types[2])return 'run';
+ if([types[3],types[4]].includes(s.type))return 'hockey';
+ if(s.type===types[1]&&structuredStatus(s)==='structured')return 'cardio';
+ return null;
+}
+function restartExcused(p){
+ if(p.skippedForRecovery)return true;
+ const r=recoveryState(p.date),kind=restartPlanKind(p);
+ // Only a recovery flag that actually warrants a training adjustment counts;
+ // ordinary tiredness, mild soreness, or missing check-ins do not.
+ if(kind==='run'||kind==='hockey'||kind==='strength')return r.holdImpact||r.moveCore;
+ return kind==='cardio'&&(r.hold||r.holdImpact||r.moveCore||r.avoidHard&&!!recommendationProfile(planProfile(p))?.hard);
+}
+function restartMisses(w,asOf=today()){
+ const end=add(w,6),last=end<asOf?end:asOf,matched=planMatches(asOf);
+ const ss=between(w,last),used=new Set([...matched.values()].map(s=>s.id));
+ const p=planned().filter(p=>p.date>=w&&p.date<=last&&restartPlanKind(p)&&!matched.has(p.id)&&(p.skipped||p.date<asOf));
+ const misses=p.filter(p=>!restartExcused(p)).sort((a,b)=>a.date.localeCompare(b.date));
+ // Credit completed replacement activity of the same kind rather than penalising
+ // logging separately or doing the work on a different day.
+ const credits={};for(const s of ss)if(!used.has(s.id)){const k=restartSessionKind(s);if(k)credits[k]=(credits[k]||0)+1;}
+ const outstanding=misses.filter(p=>{const k=restartPlanKind(p);if(credits[k]>0){credits[k]--;return false;}return true;});
+ const ph=[...data.phases].sort((a,b)=>b.start.localeCompare(a.start)).find(x=>x.start<=w)||data.phases[0];
+ const t={...ph,...data.overrides?.[w]},actual={strength:0,run:0,cardio:0,hockey:0};
+ for(const s of ss){const k=restartSessionKind(s);if(k)actual[k]++;}
+ // A third strength remains the preferred aim, not a reason to show the restart
+ // prompt when the athlete has achieved two during an RTR week.
+ const target={strength:phaseKind(ph)==='rtr'&&num(t.strength)>=3?num(t.strength)-1:num(t.strength),run:num(t.run),cardio:num(t.cardio),hockey:num(t.training)+num(t.match)};
+ return {outstanding:outstanding.filter(p=>{let k=restartPlanKind(p);return !(target[k]>0&&actual[k]>=target[k]);}),actual,rtr:phaseKind(ph)==='rtr'};
+}
+function restartTrigger(asOf=today()){
+ const current=monday(asOf);if(week!==current)return null;
+ const r=recoveryState(asOf);if(r.holdImpact||r.moveCore)return null;
+ const now=restartMisses(current,asOf);
+ if(now.outstanding.length>=2)return {misses:now.outstanding,message:'A couple of planned sessions are still unlogged or were skipped. Let’s find one manageable next step.'};
+ const prev=restartMisses(add(current,-7),asOf),miss=prev.outstanding;
+ const run=prev.rtr&&miss.some(p=>restartPlanKind(p)==='run'),strength=miss.filter(p=>restartPlanKind(p)==='strength').length>=2;
+ if(!(run||strength||miss.length>=2))return null;
+ // Once relevant training resumes this week, the regular Next Priority card is
+ // sufficient; do not carry last week's encouragement around all week.
+ const kinds=new Set(miss.map(restartPlanKind));
+ if(between(current,asOf).some(s=>kinds.has(restartSessionKind(s))))return null;
+ return {misses:miss,message:run?'A prescribed run was missed last week. Focus on the next approved session, not catching up.':strength?'Last week was short on prescribed strength. Let’s restart with one appropriate session.':'Last week included a couple of missed sessions. A fresh week is a chance to restore your routine.'};
+}
 function getBackCard(){
- return section('Get back on track','<p>A difficult week does not erase the work you have done.</p><form id="restartForm"><label>What has been getting in the way?<select name="reason"><option>Motivation / routine</option><option>Work and commitments</option><option>Fatigue / soreness</option><option>Knee symptoms</option></select></label><button>Find my next session</button></form><div id="restartResult"></div>');
+ const trigger=restartTrigger();if(!trigger)return '';
+ return section('Get back on track','<p>'+esc(trigger.message)+'</p><p class="muted">A difficult week does not erase the work you have done.</p><form id="restartForm"><label>What has been getting in the way?<select name="reason"><option>Motivation / routine</option><option>Work and commitments</option><option>Fatigue / soreness</option><option>Knee symptoms</option></select></label><button>Find my next session</button></form><div id="restartResult"></div>');
 }
 function restartSuggestion(reason){
  const r=recoveryState(),p=remainingPlans().filter(p=>p.date>=today()&&!p.skipped).sort((a,b)=>a.date.localeCompare(b.date)),t=targets(),ss=sessions();
