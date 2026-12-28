@@ -1,3 +1,26 @@
+# Hockey Track v1.9.2 — recovery + compact schedule
+
+## Upgrade (existing v1.9.1 installation)
+1. Back up your training state via More → Review.
+2. Replace the existing GitHub Pages app files with the files at the root of this ZIP (no new database setup). Keep the existing private Supabase state and deployed `garmin-import` Edge Function.
+3. Refresh the app, including the installed home-screen version, and confirm the header says v1.9.2. Your session library and logs are kept.
+4. Open More → Recovery (or Daily check-in). Sync Garmin recovery if needed. The daily action you already deployed provides sleep, sleep score, overnight HRV, resting HR, and current Body Battery, when available.
+5. Optional: in Supabase Edge Functions → garmin-import → Code, insert `optional-setup/garmin-health-range.txt` inside the existing authenticated request handler, before the activity ID validation, after the existing health action. Deploy the updated function. Then select Import previous 28 days in Garmin recovery trends. The daily check-in works even without this step. See the official Garmin client: https://github.com/garmin/connect-personal-api-python/blob/main/src/garmin_personal_api/client.py .
+
+## What has changed
+- Optional photo-and-caption prompt after a new session is saved (including Garmin and field checklist logs). Skip without affecting the log, or attach a photo later. Toggle prompts under More → Session logging. All existing private photo storage permissions remain unchanged.
+- Weekly schedule shows 7 days with tappable category pills and status dots. Tap an activity for its profile, recorded/prescribed details and existing actions; tap a day for all its sessions. Use + to plan on that date. The existing weekly preset can be previewed, saved or applied. Session counts represent scheduled or completed entries, excluding skipped sessions; the Home dashboard still tracks completed targets.
+- Garmin recovery automatically checks when the app opens/resumes (hourly throttle, or after 15 minutes when entering check-in); manual Sync is also available. Disable auto sync in Garmin connection settings. If wearable sync is delayed or offline, values remain unavailable or retain their original observation time.
+- Recovery uses the verified daily response fields `heartRate.restingValue` and `bodyBattery.latestValue`. Body Battery is a current Garmin observation at retrieval time, not a measurement timestamp or waking score. It is stored with that time and captured when the check-in is first saved. Existing snapshots do not change when Garmin refreshes; no timestamp is fabricated for older readings. Check-in sleep band is preselected only if empty; manual choices, notes and knee reports are preserved.
+- Daily device observations do not create check-ins or override athlete-reported recovery advice. Missing values remain blank, and failed sources do not erase existing observations.
+- Optional history uses three range calls and joins records by calendar date, for the previous 28 days. Historical latest Body Battery is NOT treated as a check-in reading. Trends show mean sleep, sleep score, overnight HRV and resting HR over rolling 7 and 28 days (including today if available), with data coverage and no clinical thresholds.
+- No changes required to the activity import, session library, existing database schema, or secrets.
+
+## Verification
+Local regression tests use the confirmed daily summary response shape, synthetic dated historical responses and schedule records. No live private account or mobile rendering was tested in this package. Check history response coverage after deploying the optional function.
+
+---
+
 # Hockey Track v1.9.1 — 28 December 2026
 
 ## v1.9.1 — conditional restart support

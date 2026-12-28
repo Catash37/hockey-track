@@ -44,6 +44,7 @@ function recoveryCheckInPage(){
  const p=recoveryPolicy(),state=recoveryState();
  return section('Daily recovery',`${recoveryImmediateCard(today())}<form id="recoveryForm">${field('date','Date',today(),'date','required max="'+today()+'"')}
  <p class="check-label">How are you feeling?</p>${radio('feeling',feel)}
+ ${garminHealthPanel(today())}
  <p class="check-label">Sleep last night (hrs)</p>${radio('sleep',['<6','6','7','8','9+'].map(v=>[v,'']))}
  <p class="muted">Whole-hour ranges (6 = 6–6.9 hours).</p>
  ${field('knee','Knee discomfort (0–10)','','number','required min="0" max="10" step="1"')}
@@ -59,6 +60,7 @@ function bindRecovery(){
   if(!v.date||v.date>today()||!['Good','Fatigued','Sore','Both'].includes(v.feeling)||!['<6','6','7','8','9+'].includes(v.sleep)||!present(v.knee)||!Number.isInteger(Number(v.knee))||Number(v.knee)<0||Number(v.knee)>10||!['Normal','Slightly reduced','Significantly reduced'].includes(v.function))throw Error('Complete the check-in fields.');
   const old=recovery()[v.date]||{},record={...old,...v,knee:Number(v.knee)};
   for(const k of recoverySymptoms){if(v[k]!=='yes')delete record[k]}
+  if(!old.garminSnapshot) {const snapshot=makeRecoverySnapshot(v.date);if(snapshot)record.garminSnapshot=snapshot;}
   (data.recovery??={})[v.date]=record;
  });
  const f=$('#recoveryForm');if(f){

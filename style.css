@@ -88,3 +88,28 @@
 /* Reserve bottom clearance for the floating controls, including iPhone safe area. */
 main{padding-bottom:calc(184px + env(safe-area-inset-bottom))!important}.fab[hidden]{display:none!important}
 @media(max-width:480px){.gauge svg{max-height:112px}.gauge-grid{gap:7px}.status-label{font-size:11px}.live-reps button{padding:9px 10px}.benchmark-bars{gap:5px}.benchmark-bars strong{font-size:14px}.photo-dialog{padding:14px}.trend-row{font-size:11px}}
+
+/* v1.9.2 compact week schedule and recovery observations */
+.compact-week{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.week-row{display:grid;grid-template-columns:62px minmax(0,1fr) 34px;align-items:center;gap:8px;padding:12px 9px;border-bottom:1px solid var(--line)}
+.week-row:last-child{border-bottom:0}.week-today{background:rgba(119,190,231,.1)}
+.week-day{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:transparent;color:inherit;padding:4px;gap:2px;min-width:0;box-shadow:none}.week-day small{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.week-pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.week-pill{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;max-width:100%;overflow-wrap:anywhere;border-radius:10px;padding:9px 10px;line-height:1.15;font-weight:650;font-size:.86rem;color:white;background:#64778b;border:0;text-align:left;box-shadow:none}
+.week-pill.strength{background:#24466c;color:#fff}.week-pill.run{background:#397bb3;color:#fff}.week-pill.cardio{background:#9bd1ed;color:#142d4e}.week-pill.rest{background:#dfe6ee;color:#142d4e}.week-pill.hockey{background:#345b91;color:white}.week-pill.recovery{background:#cfe5e6;color:#234f54}
+.week-pill.skipped{opacity:.65;text-decoration:line-through}.week-pill .status-dot{box-shadow:0 0 0 1px rgba(255,255,255,.7);flex-shrink:0}.week-pill .activity-icon{width:15px;height:15px}
+.week-add{font-size:1.25rem;background:transparent;color:var(--teal);padding:4px;min-width:32px;box-shadow:none}
+.week-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:4px;border-top:1px solid var(--line);margin-top:14px;padding:14px 0 4px}
+.week-counts b{display:block;font-size:1.35rem}.week-counts small{font-size:.72rem;color:var(--muted)}
+.week-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.72rem}.week-legend span{white-space:nowrap}
+.week-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.week-profile-detail{padding:12px 0}.week-profile-detail p{margin:6px 0}.week-profile-detail details{margin:8px 0}
+.preset-preview .week-row{grid-template-columns:50px minmax(0,1fr)}.weekly-preset{margin-top:12px}
+.recovery-health{background:transparent;border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
+.recovery-health-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:10px}.recovery-health-title small{color:var(--muted);font-size:.75rem}
+.recovery-health .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.recovery-trend-row{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:7px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.recovery-trend-row span{display:flex;flex-direction:column;gap:4px}.recovery-trend-row small{font-size:.72rem;color:var(--muted)}.recovery-trend-row strong{font-size:1rem}
+@media(max-width:380px){.week-row{grid-template-columns:52px minmax(0,1fr) 28px;gap:5px;padding:10px 5px}.week-pill{padding:8px;font-size:.78rem}}
+
+/* Optional memory prompt after successful session log. */
+.photo-success{text-align:center;margin-bottom:16px}.photo-saved-icon{display:flex;width:48px;height:48px;border-radius:50%;background:#e2f1eb;color:#27845d;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto 12px}.photo-success h3{margin-bottom:3px}.photo-success p{margin:4px 0;color:var(--muted)}
+.photo-picker{display:block;text-align:center;border:1px dashed var(--line);border-radius:14px;padding:15px 12px;background:rgba(119,190,231,.1);color:var(--ink)}.photo-picker>span{display:block;font-weight:650;margin-bottom:9px}.photo-picker input{margin:0;font-size:.86rem}.photo-actions{display:flex;flex-direction:column;gap:8px}.photo-actions button{width:100%}.photo-dialog #photoError:empty{display:none}
