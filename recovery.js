@@ -42,7 +42,7 @@ function recoveryCheckInPage(){
  const feel=[['Good','Fresh / Ready'],['Fatigued','Tired / Flat'],['Sore','Muscular soreness'],['Both','Fatigued + Sore']];
  const radio=(name,items)=>`<div class="check-options ${name==='sleep'?'sleep-options':''}">${items.map(([value,label])=>`<label class="check-option"><input type="radio" name="${name}" value="${esc(value)}" required><span><b>${esc(value)}</b>${label?`<small>${esc(label)}</small>`:''}</span></label>`).join('')}</div>`;
  const p=recoveryPolicy(),state=recoveryState();
- return section('Daily recovery',`<form id="recoveryForm">${field('date','Date',today(),'date','required max="'+today()+'"')}
+ return section('Daily recovery',`${recoveryImmediateCard(today())}<form id="recoveryForm">${field('date','Date',today(),'date','required max="'+today()+'"')}
  <p class="check-label">How are you feeling?</p>${radio('feeling',feel)}
  <p class="check-label">Sleep last night (hrs)</p>${radio('sleep',['<6','6','7','8','9+'].map(v=>[v,'']))}
  <p class="muted">Whole-hour ranges (6 = 6–6.9 hours).</p>

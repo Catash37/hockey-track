@@ -1,3 +1,50 @@
+# Hockey Track v1.9 — 28 December 2026
+
+## Upgrade your existing GitHub Pages app
+
+1. In v1.8, wait for **All changes synced**, then export a JSON backup in More → Review / Export. Keep it safe. Existing cloud data and profile IDs are retained: do not run a database reset or re-import profiles you already installed.
+2. Unzip this release. Upload/replace the browser files at the root of your existing Hockey Track repository: index.html, all .js files, style.css, icon.png, manifest.webmanifest and optionally README.md. Do not overwrite your Supabase database. Do not upload the optional SQL setup to GitHub unless you want it in your source repository (it has no secrets, but the SQL is meant for Supabase).
+3. Wait for GitHub Pages deployment, reload the app on your computer, and check that the heading says V1.9. Then close and reopen the home-screen app on your phone. If the previous build persists, reload from the browser and reopen the installed app; avoid clearing local storage until pending edits are safely synced.
+4. Check that your existing sessions, daily check-ins, plans, library, phase and tournament targets are intact. Test a small edit, confirm sync and verify it on the other device before doing your first live running checklist.
+
+## Garmin activity import — no additional secrets or deployment for the already working function
+
+The app calls the existing authenticated `garmin-import` Edge Function. The Garmin API key remains server-side. It checks the latest activities after sign-in/app-open/re-entry, at most once every 15 minutes, and offers recent unlinked activities on Home. More → Garmin lists the returned recent activities and has a manual Refresh button. Import is never an automatic training log.
+
+- Select **Review activity**, choose an existing matching log, scheduled activity or new log. Match suggestions use date, modality and approximate duration; ambiguous activities are never auto-linked. Existing drill completion and RPE are not inferred from Garmin.
+- The session form retrieves the summary and original FIT/ZIP, fills available metrics, then requires you to confirm RPE before saving. Review date, type, completed drills and device metrics. A saved Garmin activity ID prevents duplicate linked records.
+- You can also upload a downloaded FIT/ZIP within the session form or More → Garmin. Manual FIT upload does not have a Connect activity ID for deduplication. Review before logging.
+- Garmin's running maximum speed (m/s) is converted to km/h; distances are metres. Bike/swim distance is separate from running/hockey external load. Legacy non-running distance fields are preserved rather than silently converted; revise them in old records if useful.
+- Athlete zone lower boundaries are initially 93, 111, 130, 148, 167 bpm, based on your screenshots. Confirm or change these in Garmin settings. Derived zone minutes use record data and are estimates, not guaranteed copies of Garmin's activity-specific time-in-zone figures. HSR/sprint estimates initially use 16/20 km/h; sprint is nested within HSR. Set these consistently with your benchmark. Where sample coverage is inadequate, estimates are omitted.
+- FIT speed-change estimates are **experimental** and saved separately; they do not masquerade as validated acceleration, braking or COD counts. The drill library can continue to provide explicitly labelled estimates for approved drills. Manual FIT and API summaries are tested against two real return-to-run sessions; the new live integration still needs a smoke test against your own deployed Edge Function.
+- Recovery device fields require adding a `health` action to that Edge Function. The activity integration works without it. Until that action is configured, the optional import will show an unavailable message; keep manual daily check-ins. Do not replace the working activity function merely to enable the optional health card.
+
+## What's new
+
+- Purposeful **aerobic endurance minutes** distinct from Zone 2; the goal follows the actual endurance session, not the watch's zone category. Zone 2 remains visible as monitoring, and moderate/high cardio exposure remains separately measured. A standalone endurance swim can count its actual duration; use the optional completed endurance work override if the session differs from its intended structure. Phase target customisations are retained; tournament endurance work is not inferred from HR alone.
+- Existing planned and recorded work stays separate. Future week recommendations use projected sessions and the previous week's recorded/planned stimuli. Past weeks give review, not a catch-up plan. Next Priority recognises stronger priorities and capacity; no automatic added impact. Unknown exposure still needs review. Keep the current clinical/coach-approved restrictions.
+- Phase presets and optional acceptable strength target support RTR2 and RTR3; change the selected phase with Plan → Phase and weekly planning guide. Preferred and acceptable counts are session-count guidance, not custom physiological quotas. Review and adjust exposure guides as appropriate. Actual week and previous week guide uses completed, reasonably tolerated training history. Deload/reload ranges are editable planning references, not medically validated thresholds or demands to increase.
+- Schedule displays category and selected profile, has running/hockey live checklist start/resume, completion dots and modified labels. Tick actual drill reps, skip, add or substitute a compatible approved library drill. The original prescription is kept; completed reps determine the profile estimate. Finish by logging duration, RPE and device metrics. Drafts sync using the existing training state; no load is awarded before final log.
+- Rest and yoga icons, planned rest cards, intentional rest checklist and dashboard rest count. When moving a single-session day onto a protected day, offer a rest swap; warn when changes would leave fewer than two full projected rest days.
+- Daily check-in floating button now saves the form instead of opening a blank form; local draft retention, short-term recovery guidance, recovery trends, optional habits, and the existing schedule adjustment rules. No clinical clearance is inferred.
+- History lives in More, with search and type filter. Continuous benchmark view compares like-for-like records over four weeks; sparse data stays unknown. Get-back-on-track guidance recommends a manageable next appropriate session instead of retroactive catch-up.
+- Optional private photo and caption on a completed activity. Run `optional-setup/private-photos.sql` once in your existing Supabase SQL Editor. Photos are compressed locally, stored in a private bucket and read using short-lived signed URLs. Backups retain paths and captions, not image bytes. Deleting an entire session may leave its photo in private storage; use Remove photo first or clean it up in Supabase Storage. No montage generation yet.
+- Notification delivery (including scheduled activity / morning check-in reminders), full background discovery, and the tournament preparation retrospective/montage are **not** shipped in this build. True Web Push needs a separate subscribed-device and scheduled delivery setup. The daily check-in floating save control is shipped.
+
+## First smoke test after deployment
+
+1. Open Home while connected. Confirm there is a Garmin status or new activity card below the weekly load. Open More → Garmin and hit Refresh.
+2. Select an already logged RTR activity to attach its data; check that its duration, HR, maximum speed and derived running distance look plausible. Confirm RPE and save only if the details are correct. Ensure it now says Already linked and there is only one log. Alternatively use the FIT file manually if the API is unavailable.
+3. On the next real prescribed run, start the scheduled activity, mark one drill and leave/resume. Check the completed reps persisted, then complete the rest and log. Confirm the completed plan appears once with the correct status.
+4. On Home review this week, next week and a past week; confirm load and exposure totals. Check a bike/swim log does not add running metres. On Recovery, fill and save using the floating button, return to the page and confirm the values persisted.
+5. Verify data syncs on your phone and computer; optional storage setup can wait until after the core app is verified.
+
+## Validation and limitations
+
+All browser JS syntax checked. Automated VM logic tests passed for 19 profile imports, home/dashboard markup, purposeful swim minutes vs HR, exclusion of legacy bike distance from mechanical reporting, future and past week logic, RTR priorities and acceptable strength, rest swap, deload/reload, Garmin matching/deduplication, and partial drill totals. Actual FIT/ZIP parsing tested against two supplied RTR files. Browser executable was unavailable in the build environment, so interactive mobile rendering and deployed Supabase sign-in/sync, Garmin Edge Function calls, and photo uploads remain unverified end-to-end. No credentials, personal FITs or history are included in the release. Existing Garmin function remains unchanged.
+
+---
+
 # Hockey Track v1.8 — Road to Nationals 2027
 
 Cumulative upgrade from v1.7.1, v1.7, v1.6.1 and v1.6.2. Static mobile-first PWA hosted at your existing GitHub Pages URL, using your existing Supabase sign-in and private training-state record. **No Supabase SQL, key, account, environment or local-storage migration is required.**

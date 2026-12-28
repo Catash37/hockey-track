@@ -69,3 +69,22 @@
 .scheduled-link:focus-visible,.plan-highlight{outline:2px solid var(--teal);outline-offset:2px}
 .plan-highlight{background:var(--bg)}
 @media(max-width:380px){.check-option span{font-size:11px}.check-option small{font-size:9px}.check-options{gap:3px}}
+
+/* v1.9: additive UI, keep navy / sky blue design. */
+.gauge svg{overflow:visible;display:block;width:100%;height:auto;max-height:124px}
+.gauge-grid{padding-top:7px;align-items:start}.gauge{min-width:0}.adjusted-note{color:#a67131;font-size:11px!important}
+.status-dot{display:inline-block;width:10px;height:10px;min-width:10px;border-radius:50%;vertical-align:middle;margin-right:4px;background:#a9b6c5}
+.status-dot.done{background:#27845d}.status-dot.modified{background:#d89a39}.status-dot.due{background:#b84e49}.status-dot.future{background:#62b9e8}.dots .status-dot{margin-right:0;width:8px;height:8px;min-width:8px}
+.status-label{display:inline-block;padding:4px 8px;border-radius:20px;font-weight:700;font-size:12px;background:#e1eaf1;color:#24405e}.status-label.done{background:#d7f0e1;color:#1d6846}.status-label.modified{background:#f9e8cf;color:#895819}.status-label.due{background:#f3dada;color:#8f3c35}.status-label.future{background:#d8edf9;color:#286e9b}
+.rest-card,.priority-callout,.garmin-mini{border-radius:12px;padding:12px;background:var(--bg);border-left:3px solid var(--teal);margin:9px 0}
+.rest-card{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rest-card button{margin-left:auto}
+.plan-profile{display:block;color:var(--muted);margin:4px 0}.compact{font-size:12px;padding:6px 9px;min-height:36px}.garmin-tag{display:inline-block;margin:5px;color:var(--muted)}
+.drill-live{padding:12px;border:1px solid var(--line);border-left:4px solid #d89a39;border-radius:12px;background:var(--bg);margin:10px 0}.drill-live.done{border-left-color:#27845d}.drill-live .row{flex-wrap:wrap}.live-reps{margin:8px 0}.live-reps strong{font-size:20px}.live-reps button{min-width:42px}
+.photo-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(92vw,480px);max-height:85vh;overflow:auto}.photo-dialog::backdrop{background:rgba(17,42,71,.5)}.photo-dialog img{max-width:100%;max-height:300px;border-radius:12px;object-fit:contain}.photo-dialog .menu-link{width:100%}
+.benchmark-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}.benchmark-bars>div{min-width:0}.benchmark-bars small,.benchmark-bars strong{display:block;overflow-wrap:anywhere}.benchmark-bars strong{font-size:17px;color:var(--teal);margin:4px 0}.benchmark-bars .bar{height:8px}
+.trend-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-bottom:1px solid var(--line);font-size:12px;padding:8px 0}
+.garmin-mini{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+#garminFormStatus{overflow-wrap:anywhere}#garminHome .recommend-card small{display:block;color:var(--muted)}
+/* Reserve bottom clearance for the floating controls, including iPhone safe area. */
+main{padding-bottom:calc(184px + env(safe-area-inset-bottom))!important}.fab[hidden]{display:none!important}
+@media(max-width:480px){.gauge svg{max-height:112px}.gauge-grid{gap:7px}.status-label{font-size:11px}.live-reps button{padding:9px 10px}.benchmark-bars{gap:5px}.benchmark-bars strong{font-size:14px}.photo-dialog{padding:14px}.trend-row{font-size:11px}}
