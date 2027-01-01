@@ -113,3 +113,24 @@ main{padding-bottom:calc(184px + env(safe-area-inset-bottom))!important}.fab[hid
 /* Optional memory prompt after successful session log. */
 .photo-success{text-align:center;margin-bottom:16px}.photo-saved-icon{display:flex;width:48px;height:48px;border-radius:50%;background:#e2f1eb;color:#27845d;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto 12px}.photo-success h3{margin-bottom:3px}.photo-success p{margin:4px 0;color:var(--muted)}
 .photo-picker{display:block;text-align:center;border:1px dashed var(--line);border-radius:14px;padding:15px 12px;background:rgba(119,190,231,.1);color:var(--ink)}.photo-picker>span{display:block;font-weight:650;margin-bottom:9px}.photo-picker input{margin:0;font-size:.86rem}.photo-actions{display:flex;flex-direction:column;gap:8px}.photo-actions button{width:100%}.photo-dialog #photoError:empty{display:none}
+
+/* Intentional rest day activity. */
+.rest-habit-form fieldset{border:0;padding:0;margin:12px 0 8px;min-width:0}
+.rest-habit-form legend{font-weight:650;color:var(--ink);padding:0;margin-bottom:8px}
+.rest-habit-form label{display:flex;align-items:center;gap:12px;margin:11px 0}
+.rest-habit-form input[type=checkbox]{margin:0;width:22px;height:22px;flex-shrink:0}
+.rest-habit-form button[type=submit]{width:100%;margin-top:8px}
+.rest-habit-form fieldset:disabled{opacity:.65}
+
+/* Low-pressure rest-day ideas. No scores or targets. */
+.rest-wellbeing{margin:16px 0 4px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.rest-wellbeing summary{font-weight:650;cursor:pointer;color:var(--ink)}
+.rest-wellbeing p{margin:10px 0 4px;font-size:.87rem}
+.rest-wellbeing-group h4{font-size:.92rem;color:var(--ink);margin:14px 0 7px}
+.rest-wellbeing-group+.rest-wellbeing-group{border-top:1px solid var(--line);margin-top:12px}
+
+/* 1.9.5: a completed modification is never visually confused with work in progress. */
+.status-dot.modified{background:#8352b0}.status-dot.progress{background:#d89a39}
+.status-label.modified{background:#ebdff6;color:#674091}.status-label.progress{background:#f9e8cf;color:#895819}
+.str-summary{display:flex;align-items:center;gap:12px;background:var(--soft,#eaf2f8);padding:14px;border-radius:16px;margin:10px 0}.str-summary strong{font-size:36px;line-height:1;color:var(--blue,#347fbe)}.str-summary span{font-weight:650}.str-focus-mini,.str-history{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line,#d8e2ed)}.str-group,.str-exercise{border:1px solid var(--line,#d8e2ed);border-radius:12px;padding:12px;margin:8px 0}.str-group summary,.str-exercise summary{cursor:pointer;font-weight:700}.str-group summary small,.str-exercise summary small{display:block;font-weight:400;margin:4px 0 0}.str-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.str-fields label{min-width:0}.str-fields input{width:100%;min-width:0}.str-milestone{border:1px solid var(--line,#d8e2ed);border-left:4px solid #347fbe;border-radius:12px;padding:12px;margin:10px 0}.str-milestone small{display:block;margin-top:5px}.str-milestone p{font-weight:600;margin:10px 0}.str-milestone .row{flex-wrap:wrap;justify-content:flex-start}.str-dialog{max-height:85dvh;max-width:min(94vw,560px);overflow:auto}.str-celebrate{position:fixed;z-index:9999;left:50%;top:15%;transform:translateX(-50%);width:min(90vw,360px);background:#132d4e;color:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 10px 40px #0004;overflow:visible;pointer-events:none}.str-celebrate strong,.str-celebrate small{display:block;color:white}.str-celebrate i{position:absolute;top:0;left:var(--x);width:8px;height:12px;animation:str-confetti 1.6s var(--delay) ease-out forwards}@keyframes str-confetti{from{transform:translateY(-25px) rotate(0);opacity:1}to{transform:translateY(60vh) rotate(var(--r));opacity:0}}@media(max-width:480px){.str-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.str-celebrate i{display:none}}
+.str-summary{background:var(--bg);color:var(--ink)}.str-summary strong{color:var(--teal)}.drill-live.modified{border-left-color:#8352b0}.drill-live.progress{border-left-color:#d89a39}

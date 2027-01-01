@@ -1,3 +1,56 @@
+# Hockey Track v1.9.5 — strength development + recovery and exposure improvements
+
+## Upgrade from v1.9.2, v1.9.3 or v1.9.4
+1. Open Hockey Track and wait until all changes are synced. Back up via More → Review → JSON backup.
+2. Extract this ZIP and replace the app files at the root of the existing GitHub Pages repository. Include the two new scripts, `strength.js` and `v195.js`; keep existing Supabase configuration and data. **Do not rerun setup.sql, delete data, or replace the existing Garmin Edge Function.** No migration SQL or new secrets.
+3. Commit the change, wait for Pages deployment, then reopen the home-screen app and refresh until the header displays V1.9.5.
+4. Verify existing logs, photos, Garmin links, and schedule. Open Home → Add your baselines (or More → Strength). Review the preloaded December baselines, correct equipment/load conventions or working sets, then confirm the rows you know. No testing session required.
+5. First monthly review is the end of the baseline month (31 January if saved on 1 January). Subsequent reviews are due at the end of the month following the last review; the actual dates and snapshots remain in history.
+
+## Included
+- All v1.9.3 and v1.9.4 rest-day completion, optional private photos, and optional wellbeing menu changes. Recovery boots added as an optional habit; no training load or recovery score.
+- New POOL04 — 50-minute deep-water aerobic base. The existing POOL01 35-minute profile and shallow-water recovery remain; the new profile seeds once on upgrade. It can be added manually under More → Library if needed. Completed purposeful deep-water aerobic work counts recorded duration rather than being capped by the original profile. Actual HR exposure remains separate.
+- Completed reps above prescription alone no longer make an activity Modified. Reduced reps, explicit changes, or reduced completion still do. Green = completed; purple = modified; amber = in progress; red = outstanding; blue = planned.
+- Mechanical phase and tournament exposure use existing saved Garmin/FIT experimental accel/decel/hard-decel counts where present, with reporting coverage and a source breakdown. Manual/device entries take precedence; profile estimates are fallback only. Hard decels are a subset, not an additional sum. New FIT raw event estimates require at least 90% one-second speed coverage; previous saved estimates with unknown one-second coverage are labelled legacy. Unavailable metrics remain unknown. Other activity sport types are not automatically assigned running event counts. No bulk historical reimport.
+- Strength development: 29 preloaded DBSP exercise entries (including preparation and accessories), editable baseline confirmation, monthly reviews with sets/reps/weight/range/hold/equipment/notes, optional different sets/sides, and achievement history. No routine daily set logging; TeamBuildr remains the detailed lifting log. No forced dates or strength load conflation with conditioning.
+- Up to three suggested focus milestones; based on hockey relevance, development opportunity, comparable progress, recent milestone activity, time since focus and phase. Hamstring representation when eligible, rotation after achievement, and manually editable goals for all exercises. A comfortable achievement with a specified numerical increment offers the next small milestone (e.g. RLESS 50 → 52.5 kg); accept or decline. Challenging or symptoms/limit responses do not automatically increase load. Quality milestones can be edited after coach review; other focus goals rotate in. Confetti honours reduced-motion preference. These are practical rules and user-confirmed milestones, not medical clearance or an AI-generated readiness prediction.
+- Strength snapshots, goals, and achievements are included in the account backup and extended review export. Archive or edit exercises when your programme changes; prior snapshots remain intact.
+- Cloud errors now distinguish timeout/unavailable connection and invalid responses, retain local data and retry; existing revision conflict protection stays active. Strength editing is protected from automatic cloud refresh. The original intermittent production error was not reproduced, so these are defensive improvements, not a confirmed diagnosis.
+
+## Verification and release smoke test
+Local JavaScript syntax, 52 regression/unit checks, mock Supabase cached-account upgrade and offline retry, plus both original RTR FIT files were checked. Chromium binary was unavailable in this workspace, so live browser/mobile interaction and real Supabase/Garmin requests were **not** verified here.
+After deploying:
+- [ ] Existing records/photos visible, sync banner normal.
+- [ ] Tap planned rest → select any optional habits → complete; optional photo prompt (skip is fine).
+- [ ] More → Library: POOL04 appears only once. Extended POOL01 log is green if not genuinely adjusted.
+- [ ] Home → exposure → Mechanical: accel/decel rows show estimates where available and missing data as unknown.
+- [ ] Confirm baselines; use More → Strength to view current priorities and all milestones. When a genuine milestone is completed, confirm it and review the proposed next target. Test confetti without inventing a result.
+- [ ] Check that monthly review is due 31 January if baseline is saved 1 January; do not enter a dummy review just for testing.
+
+---
+
+# Hockey Track v1.9.4 — optional rest-day wellbeing menu
+
+Upgrade by replacing the GitHub Pages files after your usual backup. No Supabase or Garmin changes.
+
+- The Rest activity now has an expandable Wellbeing & lifestyle section: mental wellbeing, looking after future you, and enjoyment.
+- Choose any or none of the 11 optional activities. They are prompts for enjoyable or restorative choices, not a checklist that must be finished. No scores, targets, required reflection, RPE or training-load contributions.
+- Selections are saved by rest date alongside the existing five habits and photo. Existing rest data and photos are unchanged. The section opens automatically when reviewing saved selections.
+
+---
+
+# Hockey Track v1.9.3 — complete rest days and campaign memories
+
+Upgrade by replacing the GitHub Pages files with this release (backup first). No database changes, Garmin changes or new storage setup are needed if the v1.9.2 photo setup is already working.
+
+- Tap a planned rest day in Schedule. Complete it on or after its date, with optional sleep, fuelling, hydration, recovery time and gentle movement/mobility checkboxes. No habit is required to complete the day, and no training load is added.
+- Explicitly completed rest days turn green and count toward the rest goal when still valid (planned rest and no training). Existing confirmed days and saved habits are preserved; old planned-only past dates can be completed retrospectively instead of being automatically marked complete. Future rest days cannot be completed early.
+- The Recovery page links to today's planned rest day instead of displaying a separate habit form.
+- Completing a rest day for the first time offers an optional photo and caption using the same private storage and photo prompt preference as session logging. Edit the habits or photos later from Schedule or History. Clearing a rest marker does not delete its memory. Gentle movement recorded as a habit is not a workout session.
+- Rest memories and training memories are indexed together for the future campaign montage; the montage/video itself is not implemented in this update.
+
+---
+
 # Hockey Track v1.9.2 — recovery + compact schedule
 
 ## Upgrade (existing v1.9.1 installation)

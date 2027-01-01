@@ -96,7 +96,7 @@ function applyGarminMetrics(summary,fit,id,a,warning=''){
  const meta={source:id?'Garmin Connect':'FIT upload',recordedAt:fit?.recordedAt||null,hrCoverage:fit?.hrCoverage??null,speedCoverage:fit?.speedCoverage??null,peak3:runningMod(m)&&fit?.sport===1?fit.peak3:null,hsrThreshold:fit?.hsrThreshold??null,sprintThreshold:fit?.sprintThreshold??null,experimental:runningMod(m)&&fit?.sport===1?fit.experimental??null:null,rawDistance:merged.distance??null,warning};
  garminPending={id,meta,modality:m};if(e.rpeConfirmed){e.rpeConfirmed.required=true;e.rpeConfirmed.checked=false;}
  $('#garminFormStatus').textContent=(id?'Garmin activity linked':'FIT metrics loaded')+' · '+(warning||'Review device metrics and confirm RPE. HR zones and speed exposures are estimates.');
- if(fit?.experimental&&runningMod(m)&&fit.sport===1)$('#garminFormStatus').textContent+=' Experimental accelerations / decelerations: '+fit.experimental.acc+' / '+fit.experimental.dec+' (not added to measured counts).';
+ if(fit?.experimental&&runningMod(m)&&fit.sport===1)$('#garminFormStatus').textContent+=' Experimental accelerations / decelerations: '+fit.experimental.acc+' / '+fit.experimental.dec+' (shown separately as estimated exposures).';
  // Keep source selectors consistent with the estimates.
  f.dispatchEvent(new Event('input',{bubbles:true}));for(const k of ['hsr','sprint'])if(metricSources[k]==='FIT estimate'){const x=e[k]?.closest('label').querySelector('select');if(x){if(![...x.options].some(o=>o.value==='FIT estimate'))x.add(new Option('FIT estimate','FIT estimate'));x.value='FIT estimate';}}
 }

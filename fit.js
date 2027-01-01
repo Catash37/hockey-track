@@ -62,7 +62,7 @@ const FIT = (() => {
   let duration=scaled(8,60000)??scaled(7,60000);if(!ok(duration)||duration<=0)throw Error('No valid activity duration.');
   const zones=settings.zones||[93,111,130,148,167],hsr=Number(settings.hsr||16)/3.6,sprint=Number(settings.sprint||20)/3.6;
   if(zones.length!==5||zones.some((v,i)=>!ok(v)||v<=0||i&&v<=zones[i-1])||hsr<=0||sprint<hsr)throw Error('Check zone and speed thresholds.');
-  let rawAcc=0,rawDec=0,rawHardDec=0;let zoneSec=[0,0,0,0,0],hrTime=0,speedTime=0,high=0,fast=0,peak3=null,acc=0,dec=0,hardDec=0;
+  let rawAcc=0,rawDec=0,rawHardDec=0,oneSecondTime=0;let zoneSec=[0,0,0,0,0],hrTime=0,speedTime=0,high=0,fast=0,peak3=null,acc=0,dec=0,hardDec=0;
   const speed=r=>ok(r[73])?r[73]/1000:ok(r[6])?r[6]/1000:null;
   const events=rows[21].filter(e=>e[0]===0&&ok(e[253])).sort((a,b)=>a[253]-b[253]);let eventI=0,running=true,prevSmooth=null,lastEvent=-Infinity;
   for(let i=0;i<records.length-1;i++){
@@ -71,7 +71,7 @@ const FIT = (() => {
    if(!running||dt<=0||dt>5||events[eventI]?.[253]<b[253]){prevSmooth=null;continue;}
    if(ok(a[3])&&a[3]>0){hrTime+=dt;let z=zones.findLastIndex(x=>a[3]>=x);if(z>=0)zoneSec[z]+=dt;}
    let x=speed(a),y=speed(b);
-   if(ok(x)&&ok(y)){if(dt===1){const delta=y-x;if(delta>=2)rawAcc++;if(delta<=-2)rawDec++;if(delta<=-2.5)rawHardDec++;}speedTime+=dt;high+=above(x,y,dt,hsr);fast+=above(x,y,dt,sprint);}
+   if(ok(x)&&ok(y)){if(dt===1){oneSecondTime+=dt;const delta=y-x;if(delta>=2)rawAcc++;if(delta<=-2)rawDec++;if(delta<=-2.5)rawHardDec++;}speedTime+=dt;high+=above(x,y,dt,hsr);fast+=above(x,y,dt,sprint);}
    if(i>0&&dt===1&&a[253]-records[i-1][253]===1&&records[i-1][253]>=lastEvent){
     let v=[speed(records[i-1]),x,y];if(v.every(ok)){let m=v.reduce((a,b)=>a+b,0)/3;peak3=Math.max(peak3??0,m);
      if(prevSmooth&&a[253]-prevSmooth.t===1){let dv=m-prevSmooth.v;if(dv>=2&&prevSmooth.sign!==1)acc++;if(dv<=-2&&prevSmooth.sign!==-1)dec++;if(dv<=-2.5&&!prevSmooth.hard)hardDec++;prevSmooth={v:m,t:a[253],sign:dv>=2?1:dv<=-2?-1:0,hard:dv<=-2.5};}else prevSmooth={v:m,t:a[253],sign:0,hard:false};}
@@ -80,7 +80,7 @@ const FIT = (() => {
   let hrCoverage=Math.min(1,hrTime/(duration*60)),speedCoverage=Math.min(1,speedTime/(duration*60)),distance=scaled(9,100);
   let result={duration:round(duration,3),distance:round(distance),avgHR:s[16]??null,maxHR:s[17]??null,power:s[20]??null,np:s[34]??null,cadence:s[18]??null,maxSpeed:round((scaled(125,1000)??scaled(15,1000))===null?null:(scaled(125,1000)??scaled(15,1000))*3.6),aerobicTE:scaled(24,10),anaerobicTE:scaled(137,10),peak3:round(peak3===null?null:peak3*3.6),hrCoverage:round(hrCoverage,3),speedCoverage:round(speedCoverage,3),sport:s[5]??null,recordedAt:ok(s[2])?new Date((s[2]+631065600)*1000).toISOString():null,zoneBasis:'FIT estimated • bpm '+zones.join('/'),hsrThreshold:hsr*3.6,sprintThreshold:sprint*3.6};
   if(hrCoverage>=.90&&hrTime<=duration*60+5)zoneSec.forEach((z,i)=>result['z'+(i+1)]=round(z/60,3));
-  if(speedCoverage>=.90&&ok(distance)&&distance>0&&high<=distance*1.15){result.hsr=round(Math.min(distance,high));result.sprint=round(Math.min(result.hsr,fast));result.experimental={acc:rawAcc,dec:rawDec,hardDec:rawHardDec,smoothed:{acc,dec,hardDec},method:'Raw 1-second speed changes ≥2 m/s²; hard braking ≥2.5. Smoothed counts retained separately. Not validated event counts.'};}
+  if(speedCoverage>=.90&&ok(distance)&&distance>0&&high<=distance*1.15){result.hsr=round(Math.min(distance,high));result.sprint=round(Math.min(result.hsr,fast));if(oneSecondTime/(duration*60)>=.90)result.experimental={oneSecondCoverage:round(oneSecondTime/(duration*60),3),acc:rawAcc,dec:rawDec,hardDec:rawHardDec,smoothed:{acc,dec,hardDec},method:'Raw 1-second speed changes ≥2 m/s²; hard braking ≥2.5. Smoothed counts retained separately. Not validated event counts.'};}
   return result;
  }
  async function read(input,settings){return analyse(parse(await unpack(input)),settings);}

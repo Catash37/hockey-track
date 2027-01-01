@@ -17,7 +17,7 @@ function aerobicBaseActual(s,tournament=false){
  if(!purposefulConditioning(s))return null;
  if(present(s.aerobicBaseMinutes))return Number(s.aerobicBaseMinutes);
  if(!/aerobic base|steady.state|endurance/i.test(s.objective||s.profileSnapshot?.objective||''))return null;
- const p=aerobicBasePlan(s.profileSnapshot,s.completedReps);if(s.modality==='Swim'&&present(s.duration)&&!modifiedSession(s))return Number(s.duration);return present(p)?Math.min(num(s.duration),p):present(s.duration)?Number(s.duration):null;
+ const p=aerobicBasePlan(s.profileSnapshot,s.completedReps);if((s.modality==='Swim'||s.modality==='Aqua'&&/aerobic base|steady.state|endurance/i.test(s.objective||s.profileSnapshot?.objective||''))&&present(s.duration)&&!modifiedSession(s))return Number(s.duration);return present(p)?Math.min(num(s.duration),p):present(s.duration)?Number(s.duration):null;
 }
 const phaseKind=p=>/return.to.run/i.test(p.name)?'rtr':/off.feet/i.test(p.name)?'off':/in.season|nationals prep|pre.season/i.test(p.name)?'season':'other';
 function guidedPhaseTargets(p,t,rtr){
@@ -114,15 +114,59 @@ function reviewRestChange(prior,d){
  return true;
 }
 function fullRest(d){return !data.sessions.some(s=>s.date===d)&&!planned().some(p=>p.date===d&&!p.skipped&&!planMatches().has(p.id));}
-function restDone(d){return rests().includes(d)&&fullRest(d)&&(d<today()||d===today()&&data.restQuality?.[d]?.confirmed);}
+function restDone(d){return d<=today()&&rests().includes(d)&&fullRest(d)&&data.restQuality?.[d]?.confirmed===true;}
 function restDashboardValue(w){const days=rests().filter(d=>d>=w&&d<=add(w,6)&&fullRest(d));return (w>today()?days.length:days.filter(restDone).length)+'/2'+(w>=monday(today())?' · '+days.length+' planned':'');}
-function restDayCard(d){return '<div class="rest-card"><b>'+activityIcon('Rest')+' Full rest day</b><span class="status-label '+(restDone(d)?'done':d>today()?'future':'due')+'">'+(restDone(d)?'Protected':d>today()?'Planned':'Rest today')+'</span>'+(d<=today()?'<button type="button" data-rest-review="'+esc(d)+'">Review recovery</button>':'')+'</div>';}
-function modifiedSession(s){return !!s.liveModified||present(s.completion)&&num(s.completion)<100||s.progression==='Reduced / modified'||s.profileSnapshot?.drills?.some((d,i)=>s.completedReps&&Number(s.completedReps[i])!==d.reps);}
-function calendarStatus(s){if(data.sessions.some(x=>x.id===s.id))return modifiedSession(s)?'modified':'done';const logged=planMatches().get(s.id);return logged?(modifiedSession(logged)?'modified':'done'):liveForPlan(s.id)?'modified':s.skipped||s.date<=today()?'due':'future';}
-const statusLabel={done:'Completed',modified:'Modified / in progress',due:'Outstanding',future:'Planned'};
+// Intentional rest is recorded outside athletic sessions and never adds training load.
+const restHabits=[['sleep','Protected sleep opportunity'],['fuel','Regular fuelling'],['hydrate','Stayed hydrated'],['rest','Protected time to recover'],['mobility','Gentle movement or mobility'],['boots','Recovery boots']];
+const restWellbeingGroups=[
+ ['Mental wellbeing',[
+  ['wellbeingOutdoor','Spent time outdoors'],
+  ['wellbeingCreative','Read a book or did something creative'],
+  ['wellbeingQuiet','Practised mindfulness or took quiet time'],
+  ['wellbeingBreak','Took time away from work and responsibilities'],
+  ['wellbeingConnection','Connected with friends or family']
+ ]],
+ ['Looking after future me',[
+  ['wellbeingFood','Prepared nourishing food'],
+  ['wellbeingWindDown','Made time for an evening wind-down'],
+  ['wellbeingTomorrow','Did something that makes tomorrow easier']
+ ]],
+ ['Enjoyment',[
+  ['wellbeingHobby','Made time for a hobby'],
+  ['wellbeingFun','Did something purely for fun'],
+  ['wellbeingRelax','Allowed myself to relax without feeling guilty']
+ ]]
+];
+const restWellbeingHabits=restWellbeingGroups.flatMap(([,items])=>items);
+function restHabitCheckboxes(items,r){return items.map(([k,l])=>'<label><input type="checkbox" name="'+k+'" '+(r[k]?'checked':'')+'> '+esc(l)+'</label>').join('');}
+function restWellbeingMenu(r){
+ return '<details class="rest-wellbeing"'+(restWellbeingHabits.some(([k])=>r[k])?' open':'')+'><summary>Wellbeing &amp; lifestyle</summary><p class="muted">Ideas for when you feel like doing something for yourself.</p>'+restWellbeingGroups.map(([title,items])=>'<div class="rest-wellbeing-group"><h4>'+esc(title)+'</h4>'+restHabitCheckboxes(items,r)+'</div>').join('')+'</details>';
+}
+
+function restPhotoButton(d){const r=data.restQuality?.[d];return r?.confirmed||r?.photo?'<button type="button" class="secondary compact" data-rest-photo="'+esc(d)+'">'+(r.photo?'View / edit photo':'Add photo')+'</button>':'';}
+function restDayCard(d){
+ const r=data.restQuality?.[d]||{},done=restDone(d),future=d>today();
+ return '<div class="rest-card"><b>'+activityIcon('Rest')+' Full rest day</b><span class="status-label '+(done?'done':future?'future':'due')+'">'+(done?'Completed':future?'Planned':'Outstanding')+'</span></div><form id="restQualityForm" class="rest-habit-form"><input type="hidden" name="date" value="'+esc(d)+'"><fieldset '+(future?'disabled':'')+'><legend>Optional recovery habits</legend>'+restHabitCheckboxes(restHabits,r)+restWellbeingMenu(r)+'<button type="submit">'+(done?'Save rest day updates':'Complete rest day')+'</button></fieldset></form>'+(future?'<p class="muted">Complete this rest day on or after '+esc(shortDate(d))+'.</p>':'')+'<p class="muted">All activities are optional. Doing nothing is a valid rest day; no training load is added.</p>'+restPhotoButton(d);
+}
+function recordRestDay(v){
+ const d=String(v.date||'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today()||!rests().includes(d)||!fullRest(d))throw Error('Complete a planned rest day only on or after its date, with no training logged or remaining.');
+ const old=data.restQuality?.[d]||{},first=old.confirmed!==true;
+ const habits=Object.fromEntries([...restHabits,...restWellbeingHabits].map(([k])=>[k,!!v[k]]));
+ (data.restQuality??={})[d]={...old,date:d,...habits,confirmed:true,confirmedAt:old.confirmedAt||new Date().toISOString()};
+ return first?d:null;
+}
+function modifiedSession(s){
+ const drills=s.profileSnapshot?.drills, reps=s.completedReps, reduced=drills?.some((d,i)=>Array.isArray(reps)&&present(reps[i])&&Number(reps[i])<d.reps);
+ const explicitChange=s.liveModified&&(!s.prescribedSnapshot||!drills||JSON.stringify(drills)!==JSON.stringify(s.prescribedSnapshot.drills)||!Array.isArray(reps));
+ return !!(explicitChange||reduced||present(s.completion)&&num(s.completion)<100||s.progression==='Reduced / modified');
+}
+function calendarStatus(s){if(data.sessions.some(x=>x.id===s.id))return modifiedSession(s)?'modified':'done';const logged=planMatches().get(s.id);return logged?(modifiedSession(logged)?'modified':'done'):liveForPlan(s.id)?'progress':s.skipped||s.date<=today()?'due':'future';}
+const statusLabel={done:'Completed',modified:'Modified',progress:'In progress',due:'Outstanding',future:'Planned'};
 const oldSessionCard19=sessionCard;
 sessionCard=function(s,p=null){let state=modifiedSession(s)?'modified':'done',body=oldSessionCard19(s,p).replace('<b>','<b><i class="status-dot '+state+'"></i> ').replace('>Completed</small>','>'+(state==='modified'?'Modified':'Completed')+'</small>');
  const missing=conditioning(s)&&Array.from({length:5},(_,i)=>s['z'+(i+1)]).some(x=>!present(x));
+ if(!p)body=body.replace('</b>','</b><small class="status-label '+state+'">'+statusLabel[state]+'</small>');
  let extras=(missing?'<button type="button" class="secondary compact" data-edit="'+esc(s.id)+'">HR zones incomplete</button> ':'')+(s.garminId?'<small class="garmin-tag">Garmin linked</small> ':'')+'<button class="secondary compact" data-photo="'+esc(s.id)+'">'+(s.photo?'View / edit photo':'Add photo')+'</button>';
  return body.replace('</article>',extras+'</article>');
 };
@@ -151,8 +195,9 @@ function recoveryImmediateCard(d){
  if(!items.length)items.push('Recovery check-in looks stable. Follow the planned session or enjoy your full rest day.');
  return '<div class="priority-callout"><b>Check-in saved · '+esc(feeling||'Recorded')+'</b>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
 }
-let restReviewDate=null;
-function restQualityCard(){let d=restReviewDate||today(),r=data.restQuality?.[d]||{},items=[['sleep','Protected sleep opportunity'],['fuel','Regular fuelling'],['hydrate','Stayed hydrated'],['rest','Protected time to recover']];return section('Intentional rest','<p>'+esc(displayDate(d))+' · '+(rests().includes(d)?'Planned full rest':'Not marked as full rest')+'</p><form id="restQualityForm"><input type="hidden" name="date" value="'+esc(d)+'">'+items.map(([k,l])=>'<label><input type="checkbox" name="'+k+'" '+(r[k]?'checked':'')+'> '+l+'</label>').join('')+'<label><input type="checkbox" name="confirmed" '+(r.confirmed?'checked':'')+'> I protected today as a full rest day</label><button>Save recovery habits</button></form><p class="muted">Optional habits, not a health score. Rest does not need to be earned.</p>');}
+function restQualityCard(){
+ const d=today();return rests().includes(d)&&fullRest(d)?section('Intentional rest','<p class="muted">Today is a planned rest day.</p><button type="button" data-rest-review="'+esc(d)+'">'+(restDone(d)?'Review rest day':'Complete rest day')+'</button>'):'';
+}
 function recoveryTrendCard(){let ds=Object.values(recovery()).filter(r=>r.date<=today()).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14).reverse();return section('Recovery trends · last 14 reports',ds.length?ds.map(r=>'<div class="trend-row"><span>'+shortDate(r.date)+'</span><span>'+esc(recoveryFeeling(r)||'—')+'</span><span>Sleep '+esc(r.sleep||'—')+'</span><span>Knee '+esc(r.knee??'—')+'</span></div>').join('')+'<p class="muted">Review trends alongside workload; missing reports are not evidence of good recovery.</p>':'No recovery reports yet.');}
 function recoveryOnlyPage(){return recoveryCheckInPage()+garminRecoveryTrends()+restQualityCard()+recoveryTrendCard();}
 // Restart support is conditional on genuinely missed prescribed / purposeful work.
@@ -266,8 +311,8 @@ function livePage(){
  const total=aggregateProfile(l.profile,l.reps).totals,done=l.marked.filter(Boolean).length;
  const drillLibrary=[...new Map(library().filter(p=>!p.archived&&p.modality===l.profile.modality).flatMap(p=>p.drills.map((d,i)=>[p.id+'|'+i,{p,d,i}]))).values()];
  return section(l.original.name,'<p>'+shortDate(l.date)+' · '+done+'/'+l.profile.drills.length+' drill blocks reviewed</p>'+bar(done,l.profile.drills.length)+l.profile.drills.map((d,i)=>{
- const n=l.reps[i]||0,status=l.marked[i]?(n===d.reps?'done':'modified'):'modified';
- return '<article class="drill-live '+status+'"><div class="row"><b>'+esc(d.name)+'</b><span class="status-label '+status+'">'+(l.marked[i]?(n===d.reps?'Complete':'Adjusted'):'In progress')+'</span></div><div class="row live-reps"><button data-live-step="'+i+'|-1" '+(n<=0?'disabled':'')+'>−</button><strong>'+n+' / '+d.reps+'</strong><button data-live-step="'+i+'|1">+</button><button data-live-done="'+i+'">All done</button><button class="secondary" data-live-skip="'+i+'">Skip</button></div><label>Substitute drill<select data-live-sub="'+i+'"><option value="">Choose approved alternative</option>'+drillLibrary.map(x=>'<option value="'+esc(x.p.id+'|'+x.i)+'">'+esc(x.d.name)+' · '+esc(x.p.name)+'</option>').join('')+'</select></label></article>';
+ const n=l.reps[i]||0,status=l.marked[i]?(n>=d.reps?'done':'modified'):'progress';
+ return '<article class="drill-live '+status+'"><div class="row"><b>'+esc(d.name)+'</b><span class="status-label '+status+'">'+(l.marked[i]?(n>=d.reps?'Complete':'Adjusted'):'In progress')+'</span></div><div class="row live-reps"><button data-live-step="'+i+'|-1" '+(n<=0?'disabled':'')+'>−</button><strong>'+n+' / '+d.reps+'</strong><button data-live-step="'+i+'|1">+</button><button data-live-done="'+i+'">All done</button><button class="secondary" data-live-skip="'+i+'">Skip</button></div><label>Substitute drill<select data-live-sub="'+i+'"><option value="">Choose approved alternative</option>'+drillLibrary.map(x=>'<option value="'+esc(x.p.id+'|'+x.i)+'">'+esc(x.d.name)+' · '+esc(x.p.name)+'</option>').join('')+'</select></label></article>';
  }).join('')+'<details><summary>Add an approved drill</summary><select id="extraDrill"><option value="">Select drill</option>'+drillLibrary.map(x=>'<option value="'+esc(x.p.id+'|'+x.i)+'">'+esc(x.d.name)+' · '+esc(x.p.name)+'</option>').join('')+'</select><button id="addLiveDrill">Add drill</button></details><div class="priority-callout"><b>Completed prescribed exposure</b><p>'+esc(Object.entries(total).map(([k,v])=>profileMetricLabel(k)+': '+displayExposure(v)).join(' · '))+'</p></div><div class="row"><button id="finishLive">Finish &amp; log session</button><button class="secondary" data-go="Schedule">Pause / leave</button><button class="danger" id="discardLive">Discard draft</button></div><p class="muted">Use only coach-approved substitutions. Your original prescription is retained. Actual repetitions, not the initial plan, drive recorded exposure.</p>');
 }
 function bindLive(){
@@ -281,7 +326,7 @@ function bindLive(){
  bind('addLiveDrill',()=>{let d=get($('#extraDrill').value);if(!d)return;l.profile.drills.push(structuredClone(d));l.reps.push(0);l.marked.push(false);l.changed=true;update()});
  bind('discardLive',()=>{if(confirm('Discard this in-progress checklist? No activity has been logged.')){data.liveSessions=data.liveSessions.filter(x=>x.id!==l.id);liveId=null;save();go('Schedule')}});
  bind('finishLive',()=>{if(l.marked.some(x=>!x)&&!confirm('Some drills are still in progress. Log only actual completed reps?'))return;let total=aggregateProfile(l.profile,l.reps).totals;let p=planned().find(x=>x.id===l.planId);
-  let d={date:l.date,detail:l.original.name,modality:l.profile.modality,type:activities.find(a=>a[1]===l.profile.modality)?.[2],objective:l.profile.objective,planId:p?.id||null,profileSnapshot:structuredClone(l.profile),completedReps:l.reps.slice(),metricSources:{},liveId:l.id,prescribedSnapshot:l.original,liveModified:l.changed||l.reps.some((n,i)=>n!==l.profile.drills[i].reps)};
+  let d={date:l.date,detail:l.original.name,modality:l.profile.modality,type:activities.find(a=>a[1]===l.profile.modality)?.[2],objective:l.profile.objective,planId:p?.id||null,profileSnapshot:structuredClone(l.profile),completedReps:l.reps.slice(),metricSources:{},liveId:l.id,prescribedSnapshot:l.original,liveModified:l.changed||l.reps.some((n,i)=>n<l.profile.drills[i].reps)};
   for(const [k] of metrics)if(present(total[k])){d[k]=total[k];d.metricSources[k]='profile estimate';}openLog(d);
  });
 }
@@ -294,19 +339,33 @@ async function photoBlob(file){
 async function storageCall(path,method='GET',body,type='application/json'){
  await refresh();return fetch(URL_BASE+'/storage/v1/'+path,{method,headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+auth.access_token,'Content-Type':type},body});
 }
-function sessionPhotoMarkup(s,afterSave=false){
- return (afterSave?'<div class="photo-success"><span class="photo-saved-icon" aria-hidden="true">✓</span><h3>Session saved!</h3><p>Capture a Road to Nationals memory.</p></div>':'<h3>Session photo</h3><p class="muted">Optional private campaign memory.</p>')+'<div id="photoPreview"></div><label class="photo-picker"><span><span aria-hidden="true">📷</span> '+(afterSave?'Take or choose a photo':'Choose a photo')+'</span><input id="photoFile" type="file" accept="image/*"></label><label>Caption (optional)<textarea id="photoCaption" maxlength="500" placeholder="A little memory from this session…">'+esc(s.photo?.caption||'')+'</textarea></label><div class="photo-actions"><button type="button" id="savePhoto">'+(afterSave?'Save memory':'Save photo / caption')+'</button><button type="button" class="secondary" id="closePhoto">'+(afterSave?'Skip for now':'Cancel')+'</button>'+(s.photo?'<button type="button" class="danger" id="removePhoto">Remove photo</button>':'')+'</div><p id="photoError" role="status"></p>';
+function sessionPhotoMarkup(s,afterSave=false,kind='session'){
+ return (afterSave?'<div class="photo-success"><span class="photo-saved-icon" aria-hidden="true">✓</span><h3>'+(kind==='rest'?'Rest day complete!':'Session saved!')+'</h3><p>Capture a Road to Nationals memory.</p></div>':'<h3>'+ (kind==='rest'?'Rest day photo':'Session photo')+'</h3><p class="muted">Optional private campaign memory.</p>')+'<div id="photoPreview"></div><label class="photo-picker"><span><span aria-hidden="true">📷</span> '+(afterSave?'Take or choose a photo':'Choose a photo')+'</span><input id="photoFile" type="file" accept="image/*"></label><label>Caption (optional)<textarea id="photoCaption" maxlength="500" placeholder="A little memory from today…">'+esc(s.photo?.caption||'')+'</textarea></label><div class="photo-actions"><button type="button" id="savePhoto">'+(afterSave?'Save memory':'Save photo / caption')+'</button><button type="button" class="secondary" id="closePhoto">'+(afterSave?'Skip for now':'Cancel')+'</button>'+(s.photo?'<button type="button" class="danger" id="removePhoto">Remove photo</button>':'')+'</div><p id="photoError" role="status"></p>';
 }
 async function offerSessionPhoto(id){
  if(!id||uiPrefs.photoPrompt===false||!data.sessions.some(s=>s.id===id&&!s.photo&&s.modality!=='Rest'))return;
  try{await photoEditor(id,{afterSave:true})}catch(e){console.warn('Session saved; optional photo prompt unavailable',e)}
 }
-async function photoEditor(id,{afterSave=false}={}){
- let s=data.sessions.find(x=>x.id===id);if(!s)return;let box=document.createElement('dialog');box.className='photo-dialog';box.setAttribute('aria-label',afterSave?'Session saved — add an optional photo':'Session photo');box.innerHTML=sessionPhotoMarkup(s,afterSave);document.body.append(box);box.showModal();let q=k=>box.querySelector('#'+k);
+function photoRecord(id,kind='session'){
+ if(kind==='rest'){const r=data.restQuality?.[id];return r&&(r.confirmed||r.photo)?r:null;}
+ return data.sessions.find(x=>x.id===id)||null;
+}
+function photoStorageKey(id,kind='session'){return kind==='rest'?'rest-'+id:id;}
+async function offerRestPhoto(d){
+ if(!d||uiPrefs.photoPrompt===false||!restDone(d)||photoRecord(d,'rest')?.photo)return;
+ try{await photoEditor(d,{afterSave:true,kind:'rest'})}catch(e){console.warn('Rest day saved; optional photo prompt unavailable',e);}
+}
+async function photoEditor(id,{afterSave=false,kind='session'}={}){
+ let s=photoRecord(id,kind);if(!s)return;let box=document.createElement('dialog');box.className='photo-dialog';box.setAttribute('aria-label',kind==='rest'?'Rest day photo':afterSave?'Session saved — add an optional photo':'Session photo');box.innerHTML=sessionPhotoMarkup(s,afterSave,kind);document.body.append(box);box.showModal();let q=k=>box.querySelector('#'+k);
  box.addEventListener('close',()=>box.remove());q('closePhoto').onclick=()=>box.close();box.addEventListener('cancel',e=>{if(q('savePhoto').disabled)e.preventDefault()});
  if(s.photo?.path){try{let r=await storageCall('object/sign/hockey-photos/'+s.photo.path,'POST',JSON.stringify({expiresIn:600}));let x=await r.json();if(r.ok&&x.signedURL){let im=document.createElement('img');im.alt='Session memory';im.src=URL_BASE+'/storage/v1'+x.signedURL;q('photoPreview').append(im);}}catch{}}
- q('savePhoto').onclick=async()=>{let b=q('savePhoto');b.disabled=true;q('closePhoto').disabled=true;if(q('removePhoto'))q('removePhoto').disabled=true;try{const file=q('photoFile').files[0];let path=s.photo?.path,oldPath=path;if(file){let image=await photoBlob(file);await refresh();path=auth.user.id+'/'+s.id+'/'+crypto.randomUUID()+'.jpg';let r=await storageCall('object/hockey-photos/'+path,'POST',image,'image/jpeg');if(!r.ok)throw Error('Photo upload failed. Check private storage setup (HTTP '+r.status+').');}if(!path)throw Error('Choose a photo first.');let current=data.sessions.find(x=>x.id===id);if(!current)throw Error('Session no longer exists.');current.photo={path,caption:q('photoCaption').value.slice(0,500)};save();if(oldPath&&oldPath!==path)storageCall('object/hockey-photos','DELETE',JSON.stringify({prefixes:[oldPath]})).catch(()=>{});box.close();render();}catch(e){q('photoError').textContent=e.message;b.disabled=false;q('closePhoto').disabled=false;if(q('removePhoto'))q('removePhoto').disabled=false;}};
- if(q('removePhoto'))q('removePhoto').onclick=async()=>{if(!confirm('Remove this session photo?'))return;try{let r=await storageCall('object/hockey-photos','DELETE',JSON.stringify({prefixes:[s.photo.path]}));if(!r.ok)throw Error('Could not remove stored photo');delete data.sessions.find(x=>x.id===id).photo;save();box.close();render();}catch(e){q('photoError').textContent=e.message}};
+ q('savePhoto').onclick=async()=>{let b=q('savePhoto');b.disabled=true;q('closePhoto').disabled=true;if(q('removePhoto'))q('removePhoto').disabled=true;try{const file=q('photoFile').files[0];let path=s.photo?.path,oldPath=path;if(file){let image=await photoBlob(file);await refresh();path=auth.user.id+'/'+photoStorageKey(id,kind)+'/'+crypto.randomUUID()+'.jpg';let r=await storageCall('object/hockey-photos/'+path,'POST',image,'image/jpeg');if(!r.ok)throw Error('Photo upload failed. Check private storage setup (HTTP '+r.status+').');}if(!path)throw Error('Choose a photo first.');let current=photoRecord(id,kind);if(!current)throw Error('Activity no longer exists.');current.photo={path,caption:q('photoCaption').value.slice(0,500)};save();if(oldPath&&oldPath!==path)storageCall('object/hockey-photos','DELETE',JSON.stringify({prefixes:[oldPath]})).catch(()=>{});box.close();render();}catch(e){q('photoError').textContent=e.message;b.disabled=false;q('closePhoto').disabled=false;if(q('removePhoto'))q('removePhoto').disabled=false;}};
+ if(q('removePhoto'))q('removePhoto').onclick=async()=>{if(!confirm('Remove this photo?'))return;try{let r=await storageCall('object/hockey-photos','DELETE',JSON.stringify({prefixes:[s.photo.path]}));if(!r.ok)throw Error('Could not remove stored photo');const current=photoRecord(id,kind);if(current)delete current.photo;save();box.close();render();}catch(e){q('photoError').textContent=e.message}};
+}
+function campaignMemories(){
+ const sessionsWithPhotos=data.sessions.filter(s=>s.photo?.path).map(s=>({kind:'session',id:s.id,date:s.date,label:s.detail||s.modality,photo:{...s.photo}}));
+ const restWithPhotos=Object.entries(data.restQuality||{}).filter(([d,r])=>r?.photo?.path).map(([d,r])=>({kind:'rest',id:d,date:d,label:'Rest day',photo:{...r.photo}}));
+ return [...sessionsWithPhotos,...restWithPhotos].sort((a,b)=>a.date.localeCompare(b.date));
 }
 const prevEnrich19=enrichSession;
 enrichSession=function(v){
@@ -349,10 +408,10 @@ render=function(){
  oldRender19();
  document.querySelectorAll('[data-start-live]').forEach(b=>b.onclick=()=>beginLive(planned().find(p=>p.id===b.dataset.startLive)));
  document.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>photoEditor(b.dataset.photo));
- document.querySelectorAll('[data-rest-review]').forEach(b=>b.onclick=()=>{restReviewDate=b.dataset.restReview;go('Recovery');$('#restQualityForm')?.scrollIntoView({block:'start'})});
+ document.querySelectorAll('[data-rest-review]').forEach(b=>b.onclick=()=>showRestDay(b.dataset.restReview));
+ document.querySelectorAll('[data-rest-photo]').forEach(b=>b.onclick=()=>photoEditor(b.dataset.restPhoto,{kind:'rest'}));
  bindLive();bindCheckInDraft();bindGarmin();
- if($('#recoveryForm')&&restReviewDate&&tab==='Recovery'){} // date-specific rest habits are independent of morning check-in.
- form('restQualityForm',v=>{if(v.confirmed&&(!rests().includes(v.date)||!fullRest(v.date)))throw Error('Only mark a planned full rest day if no training was completed or remains planned.');(data.restQuality??={})[v.date]={date:v.date,confirmed:!!v.confirmed,sleep:!!v.sleep,fuel:!!v.fuel,hydrate:!!v.hydrate,rest:!!v.rest};});
+ form('restQualityForm',recordRestDay,offerRestPhoto);
  form('phase19',v=>{
   const presets={off:[3,3,0,0,0],rtr2:[3,2,2,0,0],rtr3:[3,1,3,0,0],pre:[3,1,3,0,0],season:[3,0,1,1,1]},p=phase();if(v.preset&&presets[v.preset]){if(!confirm('Apply session counts to the selected phase? Existing scheduled activities remain.'))return;keys.forEach((k,i)=>p[k]=presets[v.preset][i]);p.acceptableStrength=v.preset==='rtr3'?2:3;}
   if(v.acceptable!==''){let n=Number(v.acceptable);if(!Number.isInteger(n)||n<0||n>num(p.strength))throw Error('Acceptable strength must be between 0 and the preferred phase target.');p.acceptableStrength=n;}else if(!v.preset)delete p.acceptableStrength;
