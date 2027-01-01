@@ -45,9 +45,12 @@ function exposureTotal(ss,k,tournament=false){let vals=ss.map(s=>exposureValue(s
  if(estimatedEvents.includes(k)){const observations=ss.map(s=>eventExposure(s,k)).filter(Boolean);total.sources={};for(const o of observations)total.sources[o.source]=(total.sources[o.source]??0)+o.value;total.legacy=observations.some(o=>o.legacy);}
  return total;
 }
-function structuredStatus(s){if(s.type!==types[1])return null;if(s.structuredConditioning==='yes')return 'structured';if(s.structuredConditioning==='no')return 'supplementary';if(/recovery|aqua zumba/i.test(s.objective||s.profileSnapshot?.objective||''))return 'supplementary';if(['Aerobic base','VO2 max','Repeated efforts','Threshold','Explosive intervals'].includes(s.objective||s.profileSnapshot?.objective))return 'structured';return 'unclassified'}
-function structuredCounts(ss){let a=ss.filter(s=>s.type===types[1]);return Object.fromEntries(['structured','supplementary','unclassified'].map(k=>[k,a.filter(s=>structuredStatus(s)===k).length]));}
-function exposureReport(ss,tournament=false){return {offFeet:structuredCounts(ss),physiological:Object.fromEntries(physDefs.map(([k])=>[k,exposureTotal(ss.filter(s=>physiologicalEligible(s,k)),k,tournament)])),mechanical:Object.fromEntries(mechDefs.map(([k])=>[k,exposureTotal(ss.filter(isRunning),k,tournament)]))};}
+const baseRunObjective='Aerobic base · treadmill progression';
+function isBaseRunProfile(p){return p?.modality==='Run'&&p.objective===baseRunObjective;}
+function isBaseRun(x){return x?.modality==='Run'&&(x.profileSnapshot?isBaseRunProfile(x.profileSnapshot):x.profileId?isBaseRunProfile(planProfile(x)):x.objective===baseRunObjective);}
+function structuredStatus(s){if(isBaseRun(s)&&s.type===types[2])return 'structured';if(s.type!==types[1])return null;if(s.structuredConditioning==='yes')return 'structured';if(s.structuredConditioning==='no')return 'supplementary';if(/recovery|aqua zumba/i.test(s.objective||s.profileSnapshot?.objective||''))return 'supplementary';if(['Aerobic base','VO2 max','Repeated efforts','Threshold','Explosive intervals'].includes(s.objective||s.profileSnapshot?.objective))return 'structured';return 'unclassified'}
+function structuredCounts(ss){let a=ss.filter(s=>s.type===types[1]||s.type===types[2]&&isBaseRun(s));return Object.fromEntries(['structured','supplementary','unclassified'].map(k=>[k,a.filter(s=>structuredStatus(s)===k).length]));}
+function exposureReport(ss,tournament=false){return {offFeet:structuredCounts(ss.filter(s=>s.type===types[1])),structuredConditioning:structuredCounts(ss),physiological:Object.fromEntries(physDefs.map(([k])=>[k,exposureTotal(ss.filter(s=>physiologicalEligible(s,k)),k,tournament)])),mechanical:Object.fromEntries(mechDefs.map(([k])=>[k,exposureTotal(ss.filter(isRunning),k,tournament)]))};}
 const rtrNames=['RTR Linear 1','RTR Linear 2','RTR Linear 3','RTR Curvilinear 1','RTR Curvilinear 2','RTR Curvilinear 3'];
 function rtrReference(){
  const p=phase(),i=Math.round((new Date(week+'T12:00:00')-new Date(p.start+'T12:00:00'))/604800000);
@@ -80,7 +83,7 @@ function plannedExposure(p,k){
  return present(t[k])?t[k]:null;
 }
 function plannedIntent(p,k){
- const c=recommendationProfile(planProfile(p));
+ const c=scheduledConditioningProfile(planProfile(p));
  if(!c)return false;
  if(k==='z2'||k==='aerobicBaseMinutes')return c.intents.includes('base');
  if(k==='z34'||k==='z45'||k==='z5')return c.hard;

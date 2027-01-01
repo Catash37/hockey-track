@@ -69,7 +69,7 @@ function bindRecovery(){
  }
  form('recoverySettingsForm',v=>{const x=Object.fromEntries(Object.keys(recoveryDefaults).map(k=>[k,Number(v[k])]));if(!Object.values(x).every(Number.isFinite)||x.modifyPain<1||x.holdPain<=x.modifyPain||x.holdPain>10||[x.baseOff,x.baseRTR,x.baseSeason].some(b=>b<0||b>=x.modifyPain)||![2,3].includes(x.soreDays)||![2,3].includes(x.fatigueDays)||x.loadReviewPct<5||x.loadReviewPct>200)throw Error('Check recovery settings: baseline < review < hold.');data.recoverySettings=x;});
 }
-function optionalPlan(p){const profile=planProfile(p);return /recovery|aqua zumba/i.test(profile?.objective||'')||(!profile&&/aqua zumba|yoga|mobility|recovery|aqua class/i.test(p.name||''));}
+function optionalPlan(p){const profile=planProfile(p);return isBaseRun(p)||/recovery|aqua zumba/i.test(profile?.objective||'')||(!profile&&/aqua zumba|yoga|mobility|recovery|aqua class/i.test(p.name||''));}
 function corePlan(p){return p.modality==='Strength'||p.modality==='Run'||p.modality==='Hockey';}
 function hardPlan(p){return corePlan(p)||!!recommendationProfile(planProfile(p))?.hard;}
 function planMorning(p){return /^\d{2}:\d{2}$/.test(p.time||'')&&Number(p.time.slice(0,2))<12;}
@@ -110,7 +110,7 @@ function recoveryScheduleProposal(asOf=today(),state=recoveryState(asOf)){
  }else if(state.moveCore&&!state.needsCheck){
   reason='Persistent fatigue or soreness — protect programme completion while allowing recovery';
   const isRTR=/return.to.run/i.test(phase().name);
-  const core=todayPlans.filter(p=>p.modality==='Strength'||p.modality==='Run').sort((a,b)=>(isRTR&&/DBSP3|session 3/i.test(a.name)?-1:0)-(isRTR&&/DBSP3|session 3/i.test(b.name)?-1:0))[0];
+  const core=todayPlans.filter(p=>p.modality==='Strength'||p.modality==='Run'&&!isBaseRun(p)).sort((a,b)=>(isRTR&&/DBSP3|session 3/i.test(a.name)?-1:0)-(isRTR&&/DBSP3|session 3/i.test(b.name)?-1:0))[0];
   const cardio=todayPlans.find(p=>recommendationProfile(planProfile(p))?.hard);
   const primary=core||cardio;
   if(primary){

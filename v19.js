@@ -38,7 +38,7 @@ function guidedPhaseTargets(p,t,rtr){
 }
 function effectiveStrengthTarget(t,ss,remaining){
  let preferred=num(t.strength),floor=present(t.acceptableStrength)?Math.min(preferred,num(t.acceptableStrength)):phaseKind(phase())==='rtr'&&num(t.run)>=3?Math.min(2,preferred):preferred;
- const scheduled=count(ss,0)+remaining.filter(p=>p.modality==='Strength').length,run=count(ss,2)+remaining.filter(p=>p.modality==='Run').length;
+ const scheduled=count(ss,0)+remaining.filter(p=>p.modality==='Strength').length,run=count(ss,2)+remaining.filter(p=>p.modality==='Run'&&!isBaseRun(p)).length;
  return run>=num(t.run)&&scheduled>=floor?Math.max(floor,Math.min(preferred,scheduled)):preferred;
 }
 function weekMode(w){return data.weekModes?.[w]||'normal';}
@@ -59,7 +59,7 @@ function loadGuideCard(){const g=weeklyGuide(week),ss=sessions(),est=remainingPl
 function plan19Controls(){
  const t=targets(),p=phase(),settings={build:5,deload:70,...data.loadGuideSettings};return section('Phase and weekly planning guide','<form id="phase19">'+ '<label>Phase preset<select name="preset"><option value="">Keep current phase settings</option><option value="off">Off feet · 3 strength / 3 cardio</option><option value="rtr2">RTR · 3 strength / 2 runs / 2 cardio</option><option value="rtr3">RTR · 3 strength (2 acceptable) / 3 runs / 1 cardio</option><option value="pre">Preseason · 3 strength / 3 running exposures</option><option value="season">In season · 3 strength / 1 run / 1 training / 1 match</option></select></label>'+field('acceptable','Acceptable strength sessions (blank = phase default)',t.acceptableStrength,'number','min="0" max="7" step="1"')+'<label>Selected week<select name="mode"><option value="normal">Normal training</option><option value="deload" '+(weekMode(week)==='deload'?'selected':'')+'>Deload</option></select></label>'+field('build','Guide above last tolerated full week (%)',settings.build,'number','min="0" max="15" required')+field('deload','Deload guide (% of reference)',settings.deload,'number','min="40" max="85" required')+'<button>Save planning preferences</button></form><p class="muted">Presets are editable planning starting points. Existing schedules and records do not change. Deload also reduces suggested exposure guides; manually adjust prescribed session targets as agreed with your coach.</p>')+loadGuideCard();
 }
-function pastWeekReview(){let ss=sessions(),t=targets(),guide=weeklyGuide(week),summary=keys.map((k,i)=>types[i]+': '+count(ss,i)+'/'+num(t[k])).join(' · ');return section('Week review','<p><b>'+esc(summary)+'</b></p><p>'+fmt(sum(ss,'load'))+' AU recorded · '+ss.length+' activities</p><p>'+(!ss.length?'No activity records.':guide&&sum(ss,'load')>guide.max?'Recorded load was above the planning guide. Review recovery and context.':'Review your recorded exposures and recovery; this week is complete.')+'</p><p class="muted">No retroactive catch-up recommendations.</p>');}
+function pastWeekReview(){let ss=sessions(),t=targets(),guide=weeklyGuide(week),summary=keys.map((k,i)=>(i===1?'Structured conditioning':types[i])+': '+count(ss,i)+'/'+num(t[k])).join(' · ');return section('Week review','<p><b>'+esc(summary)+'</b></p><p>'+fmt(sum(ss,'load'))+' AU recorded · '+ss.length+' activities</p><p>'+(!ss.length?'No activity records.':guide&&sum(ss,'load')>guide.max?'Recorded load was above the planning guide. Review recovery and context.':'Review your recorded exposures and recovery; this week is complete.')+'</p><p class="muted">No retroactive catch-up recommendations.</p>');}
 function previousStimulus(asOf){
  const prev=add(week,-7),end=add(week,-1),past=between(prev,end).filter(s=>s.date<=asOf),futurePlans=planned().filter(p=>p.date>=prev&&p.date<=end&&p.date>=asOf&&!p.skipped&&!planMatches().has(p.id));
  let base=past.reduce((a,s)=>a+(aerobicBaseActual(s)||0),0)+futurePlans.reduce((a,p)=>a+(plannedExposure(p,'aerobicBaseMinutes')||0),0);
@@ -73,7 +73,7 @@ function applyPriorityBalance(r,ss,remaining,t,asOf){
  let countsOK=!r.missingStrength&&!r.missingRun&&r.capacity===0&&!r.missed.some(p=>['strength','run'].includes(p.action));
  let keyExposure=rtr?curBase>0||prev.base>0:curBase>0&&(curPower>0||curRep>0)&&(curRep>0||prev.repeated>0);
  const recoveryOK=!r.recovery.hold&&!r.recovery.holdImpact&&!r.recovery.moveCore;
- if(rtr){r.notes.unshift('Return to run: prescribed impact first; strength next; off-feet work fills the remaining conditioning capacity. Prior week: '+displayExposure(prev.base)+' min endurance · '+displayExposure(prev.power)+' min aerobic power · '+displayExposure(prev.repeated)+' repeated efforts.');}
+ if(rtr){r.notes.unshift('Return to run: prescribed impact first; strength next; approved easy aerobic work or off-feet work fills the remaining conditioning capacity. Prior week: '+displayExposure(prev.base)+' min endurance · '+displayExposure(prev.power)+' min aerobic power · '+displayExposure(prev.repeated)+' repeated efforts.');}
  if(r.missingRun){r.options=[];r.canPlan=false;r.covered=false;return;}
  if(!recoveryOK||r.missingStrength){r.covered=false;return;}
  if(countsOK&&(keyExposure||rtr)&&!remaining.some(p=>offFeetModality(p.modality)&&!planProfile(p))&&!structuredCounts(ss).unclassified){
@@ -180,19 +180,20 @@ sessionCard=function(s,p=null){let state=modifiedSession(s)?'modified':'done',bo
  const missing=conditioning(s)&&Array.from({length:5},(_,i)=>s['z'+(i+1)]).some(x=>!present(x));
  if(!p)body=body.replace('</b>','</b><small class="status-label '+state+'">'+statusLabel[state]+'</small>');
  let extras=(missing?'<button type="button" class="secondary compact" data-edit="'+esc(s.id)+'">HR zones incomplete</button> ':'')+(s.garminId?'<small class="garmin-tag">Garmin linked</small> ':'')+'<button class="secondary compact" data-photo="'+esc(s.id)+'">'+(s.photo?'View / edit photo':'Add photo')+'</button>';
+ if(isBaseRun(s)){const raw=s.garminMeta?.rawDistance;extras='<p class="muted">Structured cardio · running impact'+(present(raw)?' · '+esc(Math.round(raw))+' m total treadmill session (may include walking)':'')+'</p>'+extras;}
  return body.replace('</article>',extras+'</article>');
 };
 const oldPlannedCard19=plannedCard;
 plannedCard=function(p,matches=planMatches()){
  let done=matches.get(p.id);if(done)return sessionCard(done,p);
  let state=calendarStatus(p),live=liveForPlan(p.id),body=oldPlannedCard19(p,matches);
- body=body.replace('<b>','<b><i class="status-dot '+state+'"></i> ').replace(esc(p.name)+'</b>',esc(categoryName(p.modality))+'</b><small class="plan-profile">'+esc(p.name)+'</small>');
+ body=body.replace('<b>','<b><i class="status-dot '+state+'"></i> ').replace(esc(p.name)+'</b>',esc(isBaseRun(p)?'Aerobic run · structured cardio':categoryName(p.modality))+'</b><small class="plan-profile">'+esc(p.name)+'</small>');
  if(['Run','Hockey'].includes(p.modality)&&planProfile(p)&&!p.skipped)body=body.replace('data-log-plan="'+esc(p.id)+'">Log session','data-start-live="'+esc(p.id)+'">'+(live?'Resume session':'Start session'));
  return body;
 };
 const oldGauge19=gauge;
 gauge=function(label,a,b){
- let h=oldGauge19(label,a,b),i=label==='Strength'?0:label==='Structured Cardio'?1:2,ss=sessions().filter(s=>i===1?structuredStatus(s)==='structured':s.type===types[i]),mod=ss.filter(modifiedSession).length;
+ let h=oldGauge19(label,a,b),i=label==='Strength'?0:label==='Structured Cardio'?1:2,ss=sessions().filter(s=>i===1?structuredStatus(s)==='structured':s.type===types[i]&&(i!==2||!isBaseRun(s))),mod=ss.filter(modifiedSession).length;
  if(mod)h=h.replace('</small>','</small><small class="adjusted-note">'+mod+' modified</small>');
  return h;
 };
@@ -216,14 +217,14 @@ function recoveryOnlyPage(){return recoveryCheckInPage()+garminRecoveryTrends()+
 function restartPlanKind(p){
  if(['Rest','Yoga','Other'].includes(p.modality)||optionalPlan(p))return null;
  if(p.modality==='Strength')return 'strength';
- if(p.modality==='Run')return 'run';
+ if(p.modality==='Run')return isBaseRun(p)?'cardio':'run';
  if(p.modality==='Hockey')return 'hockey';
  if(offFeetModality(p.modality))return 'cardio';
  return null;
 }
 function restartSessionKind(s){
  if(s.type===types[0])return 'strength';
- if(s.type===types[2])return 'run';
+ if(s.type===types[2])return isBaseRun(s)?'cardio':'run';
  if([types[3],types[4]].includes(s.type))return 'hockey';
  if(s.type===types[1]&&structuredStatus(s)==='structured')return 'cardio';
  return null;
@@ -275,11 +276,11 @@ function restartSuggestion(reason){
  const r=recoveryState(),p=remainingPlans().filter(p=>p.date>=today()&&!p.skipped).sort((a,b)=>a.date.localeCompare(b.date)),t=targets(),ss=sessions();
  if(r.holdImpact||reason==='Knee symptoms')return '<b>First priority: recovery and clinical review.</b><p>Do not catch up impact. Review the next prescribed session with your team.</p>';
  if(reason==='Fatigue / soreness'||r.moveCore)return '<b>Protect recovery today.</b><p>Review a core session and move it if possible; resume the normal programme without make-up work.</p>';
- let order=phaseKind(phase())==='rtr'?['Run','Strength']:['Strength','Run'];let core=order.filter(m=>m==='Strength'?count(ss,0)<num(t.strength):count(ss,2)<num(t.run)).map(m=>p.find(x=>x.modality===m)).find(Boolean);
+ let order=phaseKind(phase())==='rtr'?['Run','Strength']:['Strength','Run'];let core=order.filter(m=>m==='Strength'?count(ss,0)<num(t.strength):count(ss,2)<num(t.run)).map(m=>p.find(x=>x.modality===m&&!isBaseRun(x))).find(Boolean);
  if(core)return '<b>'+esc(core.name)+'</b><p>Focus on this one appropriate prescribed session. No catch-up.</p><button data-restart-plan="'+esc(core.id)+'">Review schedule</button>';
  const missingCore=order.find(m=>m==='Strength'?count(ss,0)<num(t.strength):count(ss,2)<num(t.run));
  if(missingCore){
-  const missed=planned().filter(x=>x.modality===missingCore&&x.date>=week&&x.date<today()&&!x.skipped&&!planMatches().has(x.id)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const missed=planned().filter(x=>x.modality===missingCore&&!isBaseRun(x)&&x.date>=week&&x.date<today()&&!x.skipped&&!planMatches().has(x.id)).sort((a,b)=>b.date.localeCompare(a.date))[0];
   if(missed)return '<b>'+esc(missed.name)+'</b><p>Review this missed prescribed session and consider a suitable reschedule with your coach; do not stack missed work.</p><button data-restart-plan="'+esc(missed.id)+'">Review schedule</button>';
   if(missingCore==='Run')return '<b>Review the next prescribed return-to-run session.</b><p>Choose the coach-approved progression rather than adding unscheduled impact.</p>';
   const prescribed=library().find(x=>x.modality==='Strength'&&!x.archived&&/^DBSP/i.test(x.name));
@@ -393,6 +394,8 @@ enrichSession=function(v){
   else if(present(old.legacyDeviceDistance))v.legacyDeviceDistance=old.legacyDeviceDistance;
   v.distance=null;for(const k of metrics.slice(1).map(x=>x[0])){if(present(v[k]))(v.legacyMechanical??={})[k]=v[k];v[k]=null;}
  }
+ // If the activity was imported before selecting a BASE profile, Garmin's whole-workout distance is not run-only distance.
+ if(isBaseRun(v)&&v.metricSources?.distance==='device'&&present(v.garminMeta?.rawDistance)&&Number(v.distance)===Number(v.garminMeta.rawDistance)){v.distance=null;v.metricSources.distance='unknown';}
  if(v.modality==='Rest')throw Error('Use Mark rest day on the schedule; rest does not carry session load.');
  if(!v.detail)v.detail=categoryName(v.modality);
 };

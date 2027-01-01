@@ -24,6 +24,7 @@ function recommendationProfile(p){
   if(!intents.length)return null; // no generic aqua, recovery, strength or running recommendations
   return {p,totals,intents,hard:intents.includes('intensity')};
 }
+function scheduledConditioningProfile(p){if(isBaseRunProfile(p)){const totals=aggregateProfile(p,p.drills.map(d=>d.reps)).totals;return {p,totals,intents:['base'],hard:false};}return recommendationProfile(p);}
 function recommendationLibrary(){
   // Recommend the newest active version of a profile; never duplicate old versions.
   const newest=new Map();for(const p of data.profiles||[]){if(p.archived)continue;const key=`${p.modality}\n${p.name}`;if(!newest.has(key)||num(p.version)>num(newest.get(key).version))newest.set(key,p);}
@@ -60,8 +61,8 @@ function conditioningRecommendations(asOf=today()){
  const strength={target:num(t.strength),completed:count(ss,0),planned:remaining.filter(p=>p.modality==='Strength').length};
  const result={current,future,strength,gaps:[],options:[],planned:[],missed:[],notes:[],canPlan:false,recoveryOptions:[],covered:false};
  if(!current)return result;
- const eligible=ss.filter(conditioning),completed=structuredCounts(ss),upcoming=remaining.filter(p=>offFeetModality(p.modality));
- const identified=upcoming.map(p=>({plan:p,match:recommendationProfile(planProfile(p))}));
+ const eligible=ss.filter(conditioning),completed=structuredCounts(ss),upcoming=remaining.filter(p=>offFeetModality(p.modality)||isBaseRun(p));
+ const identified=upcoming.map(p=>({plan:p,match:scheduledConditioningProfile(planProfile(p))}));
  const isRecovery=p=>/recovery|aqua zumba/i.test(planProfile(p)?.objective||'');
  const unclassified=identified.filter(x=>!x.match&&!isRecovery(x.plan)).length;
  const remainingDays=Array.from({length:7},(_,i)=>add(week,i)).filter(d=>d>=asOf&&!rests().includes(d));
@@ -70,7 +71,7 @@ function conditioningRecommendations(asOf=today()){
  const rec=future?{hold:false,holdImpact:false,avoidHard:false,moveCore:false,reason:'',reasons:[],advice:[]}:recommendationRecovery(asOf);result.recovery=rec;result.recoveryProposal=future?{actions:[],reason:''}:recoveryScheduleProposal(asOf,rec);result.loadTrend=overallLoadTrend(asOf);result.capacity=capacity;result.structured={completed:completed.structured,scheduled:scheduledStructure,target:num(t.cardio)};
  const matchSoon=!future&&remaining.some(p=>p.modality==='Hockey'&&p.date<=add(asOf,1));
  const projection=exposureProjection(asOf).rows;
- result.planned=remaining.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')).map(p=>{const profile=planProfile(p),c=recommendationProfile(profile);return {id:p.id,name:p.name,date:p.date,modality:p.modality,objective:profile?.objective,totals:c?.totals||null,focus:c?focusDefs.filter(f=>c.intents.includes(f.kind)).map(f=>f.short):[]}});
+ result.planned=remaining.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')).map(p=>{const profile=planProfile(p),c=scheduledConditioningProfile(profile);return {id:p.id,name:p.name,date:p.date,modality:p.modality,objective:profile?.objective,totals:c?.totals||null,focus:c?focusDefs.filter(f=>c.intents.includes(f.kind)).map(f=>f.short):[]}});
  const missed=planned().filter(p=>p.date>=week&&p.date<=end&&['missed','skipped'].includes(planStatus(p,asOf,matches))&&!p.skippedForRecovery);
  const preferredStrength=effectiveStrengthTarget(t,ss,remaining);let strengthShort=Math.max(0,preferredStrength-strength.completed-strength.planned);
  const availableReplace=remaining.filter(p=>p.modality==='Strength').slice();
@@ -80,8 +81,8 @@ function conditioningRecommendations(asOf=today()){
    if(strengthShort>0){result.missed.push({id:p.id,name:p.name,date:p.date,modality:p.modality,action:'strength'});strengthShort--;}
  }
  if(strengthShort>0)result.missingStrength=strengthShort;
- const runShort=Math.max(0,num(t.run)-count(ss,2)-remaining.filter(p=>p.modality==='Run').length);result.missingRun=runShort;
- if(runShort)for(const p of missed.filter(p=>p.modality==='Run').slice(0,runShort))result.missed.push({id:p.id,name:p.name,date:p.date,modality:p.modality,action:'run'});
+ const runShort=Math.max(0,num(t.run)-count(ss,2)-remaining.filter(p=>p.modality==='Run'&&!isBaseRun(p)).length);result.missingRun=runShort;
+ if(runShort)for(const p of missed.filter(p=>p.modality==='Run'&&!isBaseRun(p)).slice(0,runShort))result.missed.push({id:p.id,name:p.name,date:p.date,modality:p.modality,action:'run'});
  const partial=ss.filter(s=>[types[0],types[2]].includes(s.type)&&(present(s.completion)&&s.completion<100||s.profileSnapshot?.drills?.some((d,i)=>s.completedReps&&s.completedReps[i]<d.reps)));
  if(partial.length)result.notes.push('A prescribed S&C or running session was adjusted. Review the completed prescription with your coach; do not make up omitted drills automatically.');
  for(const f of focusDefs){
@@ -121,7 +122,7 @@ function conditioningRecommendations(asOf=today()){
  const blocked=(k,amount,replace)=>{const rule=rules[k];if(!rule)return false;if(rule.restricted)return amount>0;return present(rule.max)&&amount>0&&afterRemoval(k,replace)+amount>Number(rule.max)+1e-6;};
  const projectedGap=(g,c,replace)=>Math.max(0,g.gap);
  if(extraAllowed&&open.length){
-  const choices=capacity>0?[null,...identified.filter(x=>x.match).map(x=>x.plan)]:identified.filter(x=>x.match).map(x=>x.plan);
+  const choices=capacity>0?[null,...identified.filter(x=>x.match&&!isBaseRun(x.plan)).map(x=>x.plan)]:identified.filter(x=>x.match&&!isBaseRun(x.plan)).map(x=>x.plan);
   for(const c of variants){
    if(c.hard&&(rec.avoidHard||matchSoon||rules.z34?.restricted||rules.z45?.restricted))continue;
    if(c.intents.includes('base')&&rules.aerobicBaseMinutes?.restricted)continue;

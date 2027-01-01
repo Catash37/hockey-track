@@ -1,3 +1,44 @@
+# Hockey Track v1.9.8 — aerobic run progression
+
+## Upgrade
+1. Sync from your existing version and export a JSON backup (More → Review / Export).
+2. Extract the ZIP; replace the existing GitHub Pages application files at repository root. No database or Garmin Edge Function changes, no reset.
+3. Refresh/reopen the PWA until you see V1.9.8. Once synced, the 15 BASE profiles are automatically added to your existing library. If missing, use More → Library → Restore missing aerobic run profiles. Do not manually import the bundled optional JSON unless needed (the identical profiles are skipped).
+4. On Schedule, select a BASE profile for your additional coach-approved easy aerobic session. The activity remains Running; the schedule pill says Aerobic run, with Cardio weekly credit. The actual session contributes to Structured Cardio, not the prescribed Running/RTR gauge. No automatic additions to the weekly preset, no forced progression, no changes to existing targets or historical records.
+
+## Selectable progression
+This is an original menu inspired by walk/run programmes, not a fixed calendar or medical prescription. Stage selection and progression depend on the agreed cumulative impact allowance, symptoms and recovery, including in the following day. One additional run per week only where agreed; maintain the existing prescribed RTR sessions. Take a smaller stage, repeat it or use off-feet aerobic conditioning instead when appropriate. Easy conversational effort, not speed chasing. 10 km/h (6:00/km) and 1% incline are optional examples, not requirements or proof of lower knee load. All sessions have five minutes of comfortable walking before and after the main block. Walk breaks in the repeated blocks are included in total planned duration.
+
+| Profile | Main block (min) | Jogging (min) | Session min |
+| --- | --- | ---: | ---: |
+| BASE01 | 6 × Easy jog 1 min / walk 1.5 min | 6 | 25 |
+| BASE02 | 4 × Easy jog 2 min / walk 2 min | 8 | 26 |
+| BASE03 | 5 × Easy jog 2 min / walk 1.5 min | 10 | 27.5 |
+| BASE04 | 4 × Easy jog 3 min / walk 1.5 min | 12 | 28 |
+| BASE05 | 3 × Easy jog 5 min / walk 2 min | 15 | 31 |
+| BASE06 | 2 × Easy jog 8 min / walk 2 min | 16 | 30 |
+| BASE07 | 2 × Easy jog 10 min / walk 2 min | 20 | 34 |
+| BASE08 | 1 × Easy jog 15 min / walk 2 min + 1 × Easy jog 5 min | 20 | 32 |
+| BASE09 | 1 × Easy jog 20 min | 20 | 30 |
+| BASE10 | 1 × Easy jog 25 min | 25 | 35 |
+| BASE11 | 1 × Easy jog 30 min | 30 | 40 |
+| BASE12 | 1 × Easy jog 33 min | 33 | 43 |
+| BASE13 | 1 × Easy jog 36 min | 36 | 46 |
+| BASE14 | 1 × Easy jog 39 min | 39 | 49 |
+| BASE15 | 1 × Easy jog 42 min | 42 | 52 |
+
+BASE11 is the 30-minute / illustrative 5 km continuous-run benchmark at 10 km/h. BASE12–15 are optional extensions, ending at 42 minutes / illustrative 7 km. Choose lower pace if needed; do not force distance. 
+### Exposure and Garmin
+- Selectable in the session library, schedule and logging. Profiles estimate completed prescribed easy jogging minutes; actual HR zones, intensity, duration and RPE use logged values. Adjust reps/actual time as needed rather than assuming all blocks completed.
+- Garmin treadmill activities still match Running. The recorded whole-session distance is preserved in Garmin metadata and shown on the activity card, with a warning it can include walks. Enter actual run-only distance manually if known; unknown remains blank. Measured or estimated mechanical fields remain associated with the running activity; no fabricated speed, distance, HR, braking or COD repetitions.
+- Scheduled and completed BASE sessions count once in the structured cardio slot; they never substitute for a prescribed RTR session. Existing off-feet recommendations remain off-feet, no automatic selection of a BASE stage, no missed impact make-up. Recovery hold still recognises BASE as impact, even though categorised as cardio for adherence.
+- No other requested v1.10/v2.0 features are part of this focused build.
+
+## Verification
+71 automated regression/unit checks passed, including profile seed and re-seed, exposure bookkeeping, planning/adherence, Garmin treadmill matching, distance source handling and recovery holds; mock Supabase upgrade, retry and preservation of existing data passed. All JS syntax checked. Mobile browser smoke test could not launch because the Chromium binary is missing in this environment. Real iPhone, live Garmin and Supabase end-to-end behaviour remain unverified.
+ 
+---
+
 # Hockey Track v1.9.7 — Rest days on Home + measurable strength targets
 
 ## Upgrade directly from v1.9.5 or v1.9.6

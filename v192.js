@@ -119,7 +119,7 @@ function compactCategory(x){
  const m=x.modality;
  if(m==='Rest')return ['Rest','rest'];
  if(m==='Strength')return ['Strength','strength'];
- if(m==='Run')return [/return.to.run/i.test(phase().name)?'Return to run':'Running','run'];
+ if(m==='Run')return isBaseRun(x)?['Aerobic run','cardio']:[/return.to.run/i.test(phase().name)?'Return to run':'Running','run'];
  if(m==='Hockey')return ['Hockey','hockey'];
  if(m==='Yoga'||/yoga|mobility/i.test(x.name||x.detail||''))return ['Yoga / mobility','recovery'];
  if(m==='Aqua'&&(/aqua|recovery/i.test(x.name||x.detail||'')||optionalPlan(x)))return ['Aqua','recovery'];
@@ -145,7 +145,7 @@ function scheduleProfileDetail(e){
 }
 function selectedScheduleDetail(entries,d){
  const a=entries.filter(e=>e.date===d),one=scheduleSelection?.kind!=='day'?a.find(e=>e.id===scheduleSelection?.id):null,shown=one?[one]:a,md=new Date(d+'T12:00:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'short'});
- return '<div id="weekSelectedDetail" class="form-card"><div class="week-detail-heading"><h3>'+esc(md)+'</h3><button type="button" class="secondary compact" id="closeWeekDetail">Close</button></div>'+shown.map(e=>scheduleProfileDetail(e)+(e.kind==='plan'?plannedCard(e.item):sessionCard(e.item))).join('')+(!a.length?rests().includes(d)?restDayCard(d):'<p class="muted">No activities scheduled.</p>':'')+(!a.some(e=>!e.item.skipped||e.log)?'<button data-rest="'+d+'">'+(rests().includes(d)?'Clear rest day':'Mark rest day')+'</button> ':'')+'<button type="button" data-week-add="'+d+'">+ Plan activity</button> <button class="secondary" data-day-log="'+d+'">+ Log activity</button></div>';
+ return '<div id="weekSelectedDetail" class="form-card"><div class="week-detail-heading"><h3>'+esc(md)+'</h3><button type="button" class="secondary compact" id="closeWeekDetail">Close</button></div>'+shown.map(e=>scheduleProfileDetail(e)+(e.kind==='plan'?plannedCard(e.item):sessionCard(e.item))).join('')+(rests().includes(d)&&fullRest(d)?restDayCard(d):!a.length?'<p class="muted">No activities scheduled.</p>':'')+(!a.some(e=>!e.item.skipped||e.log)?'<button data-rest="'+d+'">'+(rests().includes(d)?'Clear rest day':'Mark rest day')+'</button> ':'')+'<button type="button" data-week-add="'+d+'">+ Plan activity</button> <button class="secondary" data-day-log="'+d+'">+ Log activity</button></div>';
 }
 function compactPreset(){
  const t=data.weeklyPreset;if(!t)return '';
@@ -166,6 +166,7 @@ function openCompactDetail(sel,scroll=true){scheduleSelection=sel;selectedDay=se
 showPlannedSession=function(id){
  const p=planned().find(q=>q.id===id);if(!p)return;week=monday(p.date);selectedDay=p.date;allDays=false;scheduleSelection={kind:'plan',id,date:p.date};go('Schedule');$('#weekSelectedDetail')?.scrollIntoView({block:'start'});
 };
+function showRestDay(d){week=monday(d);selectedDay=d;allDays=false;scheduleSelection={kind:'day',date:d};go('Schedule');$('#weekSelectedDetail')?.scrollIntoView({block:'start'});}
 function openCompactAdd(d){
  scheduleSelection={kind:'day',date:d};selectedDay=d;render();const f=$('#scheduleForm');if(f){f.closest('details').open=true;f.elements.date.value=d;f.scrollIntoView({block:'start'});}
 }
@@ -177,6 +178,8 @@ render=function(){
   document.querySelectorAll('[data-week-day]').forEach(b=>b.onclick=()=>openCompactDetail({kind:'day',date:b.dataset.weekDay}));
   document.querySelectorAll('[data-week-add]').forEach(b=>b.onclick=()=>openCompactAdd(b.dataset.weekAdd));
   bind('closeWeekDetail',()=>{scheduleSelection=null;render()});
+  document.querySelectorAll('[data-rest]').forEach(b=>{const previous=b.onclick;if(rests().includes(b.dataset.rest)&&data.restQuality?.[b.dataset.rest]?.confirmed)b.onclick=()=>{if(confirm('Clear this completed rest day from the schedule? Your saved recovery habits and photo will remain in history.'))previous?.()};});
+
  }
  const f=$('#recoveryForm');
  if(f?.elements?.date){f.elements.date.addEventListener('change',paintGarminRecovery);paintGarminRecovery();if(tab==='Recovery')autoGarminHealth(true);}
