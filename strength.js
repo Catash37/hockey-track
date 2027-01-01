@@ -13,7 +13,7 @@ function strengthSeed(){
  e('d1-pigeon','DBSP1','Bench pigeon stretch',P,3,null,null,'Each side','Prescribed hold',null,null,45),
  e('split','DBSP1','Front-rack split squat',B,4,6,45,'Total incl. bar; each side','Wrist/front rack is limiting, not necessarily leg strength.',g('weight',47.5,4,6,'Same setup; confirm wrist comfort and control.',2.5)),
  e('hipthrust','DBSP1','Single-leg DB hip thrust',H,4,8,12.5,'Single dumbbell; each side','Left markedly weaker. Match controlled reps to weaker side.',g('weight',15,4,8,'Same DB setup; both sides controlled.',2.5)),
- e('stepdown','DBSP1','Lateral Smith step-down',B,4,8,50,'Smith logged load; each side','Approx. 10 cm step. Bar feels odd at heavier load; verify machine and coach-approved range.',g('quality',null,4,8,'Coach-approved deeper controlled range at suitable load; log the new height.'),10),
+ e('stepdown','DBSP1','Lateral Smith step-down',B,4,8,50,'Smith logged load; each side','Approx. 10 cm step. Bar feels odd at heavier load; verify machine and coach-approved range.',g('range',15,4,8,'Controlled 15 cm lateral step-downs at a suitable load and tolerated range.'),10),
  e('walkout','DBSP1','Hamstring walkouts',H,3,3,null,'One rep = out and back','Hip height drops with extension.',g('quality',null,3,3,'Keep hips controlled through a longer, coach-approved range.')),
  e('kbraise','DBSP1','KB hip raise',G,3,8,8,'Standing on box, foot hooked; each side','Technique first.',g('weight',10,3,8,'Controlled reps at same setup.',2)),
  e('platepress','DBSP1','Sit-up to plate press',T,3,8,10,'Plate weight','Previously reached 15 kg on one set.',g('weight',15,3,8,'Build up to all three sets with good control.',2.5)),
@@ -26,7 +26,7 @@ function strengthSeed(){
  e('row','DBSP2','Single-arm bridge row',T,4,8,12.5,'Per dumbbell; each side','Confirm final set.',g('weight',15,4,6,'Progress toward 8 reps maintaining bridge.',2.5)),
  e('calf','DBSP2','Single-leg calf raise',C,3,8,50,'Smith logged load; each side','Alternative 20 kg KB is a different setup. Coach prefers range.',g('quality',null,3,8,'Controlled fuller range on approved step, using appropriate load.')),
  e('contra','DBSP2','Contralateral plank',T,3,null,null,'Each side','Just managing 30 seconds. No added load.',g('quality',null,3,null,'Three stable 30-second holds; no added weight.'),null,30),
- e('curl','DBSP2','Seated hamstring curl',H,3,12,22.5,'Bilateral machine; weaker leg emphasis','Prescribed single-leg return is painful with machine top bar. Confirm bilateral alternative or another setup with coach.',g('quality',null,3,12,'Confirm a knee-tolerated coach-approved setup; then record controlled, comparable sets.')),
+ e('curl','DBSP2','Seated hamstring curl',H,3,12,22.5,'Bilateral machine; weaker leg emphasis','Prescribed single-leg return is painful with machine top bar. Confirm bilateral alternative or another setup with coach.',g('weight',25,3,12,'Same bilateral machine, controlled lowering and knee-tolerated sets.',2.5)),
  e('d3-couch','DBSP3','Couch stretch',P,3,null,null,'Each side','Prescribed hold',null,null,45),
  e('d3-tke','DBSP3','Banded lunge TKE',P,3,10,null,'Each side','Prescribed sets/reps',null),
  e('d3-pigeon','DBSP3','Bench pigeon stretch',P,3,null,null,'Each side','Prescribed hold',null,null,45),
@@ -38,6 +38,26 @@ function strengthSeed(){
  e('skillmill','DBSP3','SkillMill resisted push',L,3,null,null,'Highest brake; 20 m per set','Sled substitute; approximately 25–30 s, not equivalent sled load.',g('quality',null,3,null,'Consistent controlled 20 m resisted pushes at current brake.')),
  e('slider','DBSP3','Single-leg hamstring sliders',H,3,3,null,'Each side; 5-second lower','Lower range is challenging.',g('quality',null,3,3,'Controlled 5-second lowering through tolerated range.'))
  ];
+}
+// Update only the original seeded, untouched goals; preserve monthly records, edits and achievement history.
+const legacy197Goals={
+ curl:strGoal('quality',null,3,12,'Confirm a knee-tolerated coach-approved setup; then record controlled, comparable sets.'),
+ stepdown:strGoal('quality',null,4,8,'Coach-approved deeper controlled range at suitable load; log the new height.')
+};
+function ensure197StrengthMilestones(){
+ const s=data.strengthDevelopment;
+ if(!s||s.v197MilestonesReviewed||!Array.isArray(s.exercises)||!Array.isArray(s.history))return false;
+ const seeds=strengthSeed();
+ for(const id of Object.keys(legacy197Goals)){
+  const e=s.exercises.find(x=>x.id===id),seed=seeds.find(x=>x.id===id),old=legacy197Goals[id];
+  if(!e?.active||e.paused||!e.goal||s.history.some(h=>h.exerciseId===id))continue;
+  if(Object.keys(old).some(k=>e.goal[k]!==old[k])||Object.keys(e.goal).some(k=>!Object.hasOwn(old,k)))continue;
+  // Avoid assigning these specific proposed targets to a different equipment/baseline.
+  if(e.variation!==seed.variation|| (id==='curl'&&(e.weight!==22.5||e.reps!==12)) ||(id==='stepdown'&&(!present(e.range)||e.range>=15)))continue;
+  e.goal=structuredClone(seed.goal);
+ }
+ s.v197MilestonesReviewed=true;
+ return true;
 }
 const strengthState=()=>data.strengthDevelopment||null;
 function strDate(){return today();}
@@ -101,11 +121,21 @@ function strReadRows(v,entries,d,monthly=false){
 function strReviewMarkup(entries,baseline){
  return '<p class="muted">'+(baseline?'Preloaded from our December conversation and your programme. Please correct anything inaccurate and tick the confirmation box; prep prescriptions are not verified results. No retesting required.':'Enter typical current working sets, not personal bests. Tick confirmation for rows you have reviewed; unticked rows retain their previous values. Use different sets / sides for ramped lifts. TeamBuildr remains your session-by-session log.')+'</p><form id="strengthReviewForm">'+strengthGroups.map(group=>'<details class="str-group" '+(baseline&&group==='DBSP1'?'open':'')+'><summary>'+group+' · '+entries.filter(e=>e.group===group&&e.active).length+' exercises</summary>'+entries.filter(e=>e.group===group&&e.active).map(e=>'<details class="str-exercise"><summary>'+esc(e.name)+'<small>'+esc(strActual(e))+'</small></summary>'+strInputs(e,!baseline)+'</details>').join('')+'</details>').join('')+'<label><input type="checkbox" id="strengthConfirmAll"> Confirm all displayed values (only after reviewing)</label><button type="submit">'+(baseline?'Save baselines & choose priorities':'Save monthly review')+'</button></form>';
 }
+function strPriorityReason(e){
+ const reasons={curl:'Hamstring priority · establish a repeatable, knee-tolerated setup.',slider:'Hamstring priority · lower-range eccentric control is a development opportunity.',stepdown:'Braking priority · develop controlled range rather than just heavier loading.'};
+ if(e.id==='curl'&&e.goal?.metric==='weight')return 'Hamstring priority · progressive strength on a consistent bilateral setup.';
+ if(e.id==='stepdown'&&e.goal?.metric==='range')return 'Braking priority · improve controlled step height.';
+ return (e.goal?.metric==='quality'?reasons[e.id]:null)||e.area+' · '+(e.goal?.metric==='quality'?'Control / range development':'Working strength development');
+}
+function strHomeMilestone(e){
+ const label='Mark '+e.name+' milestone achieved';
+ return '<div class="str-focus-mini str-home-milestone"><label class="str-home-tick"><input type="checkbox" data-str-home-hit="'+esc(e.id)+'" aria-label="'+esc(label)+'"><span class="str-home-tick-text" aria-hidden="true">✓</span></label><div class="str-home-info"><b>'+esc(e.name)+'</b><small>'+esc(strGoalText(e.goal))+'</small><small class="str-priority-reason">'+esc(strPriorityReason(e))+'</small></div></div>';
+}
 function strengthHomeCard(){
  const s=strengthState();
  if(!s)return section('Strength development','<p>Build towards Nationals beyond conditioning. Confirm your preloaded baselines to unlock your first milestones.</p><button data-go="Strength">Add your baselines</button>');
  const f=strengthFocus(s),due=strDue(s),count=s.history.length;
- return section('Strength development','<div class="str-summary"><strong>'+count+'</strong><span>milestones achieved</span></div>'+f.map(({e})=>'<div class="str-focus-mini"><b>'+esc(e.name)+'</b><small>'+esc(strGoalText(e.goal))+'</small></div>').join('')+'<p class="muted">'+(due<=today()?'Monthly review due':'Next monthly review · '+displayDate(due))+'</p><button data-go="Strength">'+(due<=today()?'Review strength':'View milestones')+'</button>');
+ return section('Strength development','<div class="str-summary"><strong>'+count+'</strong><span>milestones achieved</span></div>'+f.map(({e})=>strHomeMilestone(e)).join('')+'<p class="muted">'+(due<=today()?'Monthly review due':'Next monthly review · '+displayDate(due))+'</p><button data-go="Strength">'+(due<=today()?'Review strength':'View milestones')+'</button>');
 }
 let strView='overview';
 function strengthPage(){
@@ -143,31 +173,75 @@ function editStrength(id){
   if(!updated.name)throw Error('Enter an exercise name.');if(old)s.exercises[s.exercises.indexOf(old)]=updated;else s.exercises.push(updated);rotateStrengthFocus(s);
  });
 }
-function strSuggestNext(e,response){
- if(response==='symptoms'||response==='limit'||!e.goal)return null;
+function strSuggestNext(e,response,result=null){
+ if(response==='symptoms'||response==='limit'||!e.goal||(result&&result.variation!==String(e.variation||'').trim())||(result&&e.goal.metric!=='range'&&present(result.range)&&present(e.range)&&result.range!==e.range))return null;
  const g=structuredClone(e.goal);
+ if(result&&g.metric!=='weight'&&present(result.weight)&&present(e.weight)&&result.weight!==e.weight)return null;
  if(response==='comfortable'&&g.metric!=='quality'&&g.step>0&&!/nationals preparation|taper/i.test(strPhase())){
-  g.value=Number((g.value+g.step).toFixed(3));if(g.metric==='reps')g.reps=g.value;g.description='Same equipment, range and technique; confirm this is suitable with your coach.';return g;
+  const actual=result?.[g.metric];g.value=Number((Math.max(g.value,present(actual)?actual:g.value)+g.step).toFixed(3));if(g.metric==='reps')g.reps=g.value;g.description='Same equipment, range and technique; confirm this is suitable with your coach.';return g;
  }
  // Challenging / qualitative achievements are retained as completed, not repeated as false new wins.
  return null;
 }
-function recordStrengthAchievement(s,e,response,actual,next){
+function recordStrengthAchievement(s,e,response,actual,next,result=null){
  if(!e?.goal||!e.active||!e.confirmed||e.paused)throw Error('Milestone unavailable.');
- const achieved=structuredClone(e.goal);s.history.push({id:crypto.randomUUID(),exerciseId:e.id,name:e.name,group:e.group,area:e.area,date:today(),at:new Date().toISOString(),goal:achieved,response,actual:String(actual||'').trim(),baseline:strSnapshot(e)});
+ const achieved=structuredClone(e.goal);s.history.push({id:crypto.randomUUID(),exerciseId:e.id,name:e.name,group:e.group,area:e.area,date:today(),at:new Date().toISOString(),goal:achieved,response,actual:String(actual||'').trim(),...(result?{result:structuredClone(result)}:{}),baseline:strSnapshot(e)});
  // Achievement is a separate event. Do not overwrite the full monthly snapshot with target assumptions.
  e.goal=response==='symptoms'?null:next;e.paused=response==='symptoms'||response==='limit';rotateStrengthFocus(s,e.id);
 }
+function strSliderFiveSecondGoal(e){return e.id==='slider'&&e.goal?.metric==='quality'&&e.goal.description==='Controlled 5-second lowering through tolerated range.';}
+function strAchievementFields(e){
+ const g=e.goal,metric=g.metric;
+ const wantsWeight=metric==='weight'||present(e.weight)||['curl','stepdown'].includes(e.id);
+ const wantsRange=metric==='range'||present(e.range)||['stepdown','hiplock','calf','slider','walkout','rollout'].includes(e.id);
+ const wantsHold=metric==='hold'||present(e.hold);
+ const weightRequired=metric==='weight'||['curl','stepdown'].includes(e.id);
+ const rangeRequired=metric==='range'||e.id==='stepdown';
+ const numeric=(k,label,prev,required=false,whole=false,value='')=>field(k,label,value,'number','min="'+(whole?1:0)+'" step="'+(whole?'1':'any')+'" '+(required?'required ':'')+(present(prev)?'placeholder="Previous: '+esc(prev)+'"':''));
+ return '<div class="str-achievement-fields">'+
+  (wantsWeight||metric==='quality'?numeric('weight','Weight achieved (kg)',e.weight,weightRequired):'')+
+  (wantsRange?numeric('range',e.id==='stepdown'||/step.up|box squat/i.test(e.name)?'Step / box height achieved (cm)':'Range achieved (cm, if measured)',e.range,rangeRequired):'')+
+  numeric('sets','Sets completed',e.sets,!!g.sets,true,g.sets??'')+
+  (g.reps||present(e.reps)||metric==='reps'?numeric('reps','Reps per set',e.reps,!!g.reps||metric==='reps',true,g.reps??''):'')+
+  (wantsHold?numeric('hold','Hold achieved (sec)',e.hold,metric==='hold'):'')+
+  (e.id==='slider'?numeric('lowerSeconds','Controlled lowering (sec)',5,strSliderFiveSecondGoal(e)):'')+
+  '</div>'+field('variation','Equipment / load convention',e.variation||'','text')+
+  field('actual','Notes / different sets or sides (optional)','','text');
+}
+function strAchievementResult(e,v){
+ const g=e.goal, result={};
+ for(const k of ['weight','range','sets','reps','hold','lowerSeconds']){const x=strValue(v[k]);if(x!==null)result[k]=x;}
+ for(const k of ['sets','reps'])if(present(result[k])&&(!Number.isInteger(result[k])||result[k]<1))throw Error('Sets and reps must be positive whole numbers.');
+ if((g.metric==='weight'||['curl','stepdown'].includes(e.id))&&!present(result.weight))throw Error('Enter the actual weight achieved (0 for unloaded).');
+ if((g.metric==='range'||e.id==='stepdown')&&(!present(result.range)||result.range<=0))throw Error('Enter the actual height or range achieved.');
+ if(strSliderFiveSecondGoal(e)&&(!present(result.lowerSeconds)||result.lowerSeconds<5))throw Error('Enter the achieved lowering time of at least 5 seconds.');
+ if(g.metric!=='quality'&&(!present(result[g.metric])||result[g.metric]<g.value))throw Error('The result does not meet this milestone. Edit the target if your programme has changed.');
+ if((g.sets&&(!present(result.sets)||result.sets<g.sets))||(g.reps&&(!present(result.reps)||result.reps<g.reps)))throw Error('The completed sets and reps do not meet this milestone. Edit the target if needed.');
+ result.variation=String(v.variation||'').trim();
+ result.notes=String(v.actual||'').trim();
+ return result;
+}
+function strAchievementText(result){
+ return [present(result.weight)?result.weight+' kg':'',present(result.range)?result.range+' cm':'',present(result.sets)?result.sets+' sets':'',present(result.reps)?result.reps+' reps/set':'',present(result.hold)?result.hold+' s hold':'',present(result.lowerSeconds)?result.lowerSeconds+' s lower':'',result.variation,result.notes].filter(Boolean).join(' · ');
+}
 function hitStrength(id){
- const s=strengthState(),e=s.exercises.find(x=>x.id===id);if(!e?.goal)return;
- const suggested=strSuggestNext(e,'comfortable');
- const milestone=strGoalText(e.goal);
- const d=strDialog('Milestone achieved','<p><b>'+esc(e.name)+'</b></p><p>'+esc(milestone)+'</p><label><input type="checkbox" name="achieved" required> I achieved this milestone with the stated setup and quality.</label>'+field('actual','Actual result / notes (optional)','','text')+'<label>How did it feel?<select name="response" required><option value="">Choose…</option><option value="comfortable">Comfortable / had room left</option><option value="challenging">Challenging; consolidate</option><option value="limit">At my limit; pause progression</option><option value="symptoms">Limited by symptoms; pause and review</option></select></label><p class="muted" data-str-suggestion>Choose how it felt.</p><label><input name="next" type="checkbox" disabled> Accept suggested next target</label><p class="muted">If not accepted, this milestone moves into history and you can set another from Programme. Other priorities can rotate in.</p>',v=>{
+ const s=strengthState(),e=s?.exercises.find(x=>x.id===id);if(!e?.goal||!e.active||!e.confirmed||e.paused)return;
+ if(document.querySelector('dialog.str-dialog[open]')?.open)return;
+ const goalSignature=JSON.stringify(e.goal),milestone=strGoalText(e.goal);
+ const d=strDialog('Log milestone achievement','<p><b>'+esc(e.name)+'</b></p><p>'+esc(milestone)+'</p><h4>What did you achieve?</h4>'+strAchievementFields(e)+'<label><input type="checkbox" name="achieved" required> I achieved this milestone with the stated setup and quality.</label><label>How did it feel?<select name="response" required><option value="">Choose…</option><option value="comfortable">Comfortable / had room left</option><option value="challenging">Challenging; consolidate</option><option value="limit">At my limit; pause progression</option><option value="symptoms">Limited by symptoms; pause and review</option></select></label><p class="muted" data-str-suggestion>Choose how it felt.</p><label><input name="next" type="checkbox" disabled> Accept suggested next target</label><p class="muted">If not accepted, this milestone moves into history and you can set another from Programme. Other priorities can rotate in.</p>',v=>{
+  const current=strengthState(),exercise=current?.exercises.find(x=>x.id===id);
+  if(!exercise||JSON.stringify(exercise.goal)!==goalSignature)throw Error('This milestone changed while the form was open. Close and reopen it.');
   if(!v.achieved||!['comfortable','challenging','limit','symptoms'].includes(v.response))throw Error('Confirm your achievement and response.');
-  recordStrengthAchievement(s,e,v.response,v.actual,v.next?strSuggestNext(e,v.response):null);
+  const result=strAchievementResult(exercise,v);
+  recordStrengthAchievement(current,exercise,v.response,strAchievementText(result),v.next?strSuggestNext(exercise,v.response,result):null,result);
   setTimeout(strCelebrate,100);
  });
- d.querySelector('[name=response]').onchange=ev=>{const next=strSuggestNext(e,ev.target.value),box=d.querySelector('[name=next]');box.disabled=!next;box.checked=false;d.querySelector('[data-str-suggestion]').textContent=next?'Suggested next milestone: '+strGoalText(next):'No automatic load increase; review or choose another priority.';};
+ const update=()=>{const v=Object.fromEntries(new FormData(d.querySelector('form'))),box=d.querySelector('[name=next]');let next=null;try{next=strSuggestNext(e,v.response,strAchievementResult(e,v));}catch{}const old=box.dataset.suggested||'',signature=next?JSON.stringify(next):'';box.disabled=!next;if(signature!==old)box.checked=false;box.dataset.suggested=signature;d.querySelector('[data-str-suggestion]').textContent=next?'Suggested next milestone: '+strGoalText(next):v.response?'No automatic progression available for this result. Review or choose another priority.':'Choose how it felt.';};
+ d.querySelector('form').addEventListener('input',ev=>{if(ev.target.name!=='next')update();});
+ d.querySelector('form').addEventListener('change',ev=>{if(ev.target.name!=='next')update();});
+}
+function bindStrengthHome(){
+ document.querySelectorAll('[data-str-home-hit]').forEach(b=>b.onchange=()=>{if(!b.checked)return;b.checked=false;hitStrength(b.dataset.strHomeHit);});
 }
 function strCelebrate(){
  if(!document.body)return;

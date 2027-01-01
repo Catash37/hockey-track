@@ -17,7 +17,7 @@ home=function(){const h=prior195Home(),marker='<section><h3>Training exposure</h
 const prior195ProfilePage=profilePage;
 profilePage=function(){return prior195ProfilePage()+section('Deep-water aerobic base','<p>50-minute steady-state deep-water profile. Does not replace POOL01 or shallow-water recovery.</p><button type="button" id="addPool50">Add 50-minute profile</button>');};
 const prior195Render=render;
-render=function(){prior195Render();if(tab==='Strength')bindStrength();bind('addPool50',()=>{delete data.v195PoolSeeded;ensure195Profiles();save();render();});};
+render=function(){prior195Render();if(tab==='Strength')bindStrength();if(tab==='Home')bindStrengthHome();bind('addPool50',()=>{delete data.v195PoolSeeded;ensure195Profiles();save();render();});};
 
 const prior195FullSummary=fullSummary;
 fullSummary=function(){return prior195FullSummary()+(strengthState()?'\n\n# Strength development\n'+JSON.stringify(strengthState(),null,2):'');};

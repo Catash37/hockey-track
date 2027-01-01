@@ -1,3 +1,39 @@
+# Hockey Track v1.9.7 — Rest days on Home + measurable strength targets
+
+## Upgrade directly from v1.9.5 or v1.9.6
+1. Sync and take the usual JSON backup (More → Review).
+2. Extract this ZIP and replace the existing GitHub Pages application files at the repository root. No database changes, SQL, Garmin changes, new secrets or baseline reset.
+3. Reopen and refresh until the header displays V1.9.7. You can skip installing v1.9.6.
+
+## Changes
+- Today’s training now shows the scheduled full rest day when it is valid (no active training plan or logged training on that date). Expand Complete rest day to use the same optional habits, recovery boots, wellbeing activities, completion and first-completion photo prompt as Schedule. Already completed rest days show Completed, allow review/edit, and retain the private photo. No training load or additional workout record. The card follows today even when another week is selected, and respects the existing Today's training visibility preference.
+- Includes all quick milestone logging from v1.9.6. Original seated hamstring curl goal: 25 kg, 3 × 12 bilateral reps, controlled lowering with the same tolerated machine setup. Original lateral Smith step-down goal: 15 cm height, 4 × 8 per side, with suitable load and controlled tolerated range. Slider goal remains controlled 5-second lowering, 3 × 3 per side, with the lowering time entered at achievement. These are the discussed milestones, not a prescription to progress regardless of tolerance.
+- On upgrade, only the original untouched goals are updated where the saved baseline/setup is comparable. Custom goals, paused exercises, achievements, baseline data, monthly review and existing priorities are retained. If your saved setup differs, edit the goal under Strength → Programme. All new baseline setups receive the revised targets.
+- A remote update does not close the expanded Home rest form during automatic sync; manually refreshing still asks before discarding unsaved form entries.
+
+## Verification
+65 automated regression/unit checks, JavaScript syntax and mock Supabase upgrade, retry and open-rest-form refresh protection passed. Live browser/iPhone or real Supabase/Garmin requests were not tested. Test the Home rest card on an actual scheduled rest day: expand the checklist, complete without selecting any options if desired, and skip or add a photo. Schedule and Home should show the same completed rest day.
+
+---
+
+# Hockey Track v1.9.6 — quick milestone achievements
+
+## Upgrade from v1.9.5
+1. Sync and take the usual JSON backup (More → Review).
+2. Replace the app files in your existing GitHub Pages repository with the files at the root of this ZIP. No SQL, new secrets, Garmin changes or baseline reset.
+3. Reopen the app and refresh until its header shows V1.9.6.
+
+## Changes
+- Home strength priorities now have a large, accessible checkbox and a short explanation of each focus. Tapping the checkbox opens the achievement form; cancelling or entering an invalid result leaves the milestone outstanding.
+- Home and More → Strength share the same achievement form. Enter actual weight, step height/range where relevant, sets/reps, optional technique/hold details, equipment and how the effort felt. Weight and height are not prefilled with guesses. Sets/reps default to the goal and must be confirmed. A saved achievement retains the existing baseline and monthly snapshot, records actual performance, rotates focus, and celebrates with confetti.
+- For a comparable, comfortable numeric achievement, the next target is the actual achieved value (at least the current goal) plus the existing increment, only if accepted. Changed equipment/range, quality targets, recovery-limited or challenging achievements do not automatically increase load. Old milestone history and programme settings remain intact.
+- Prevent automatic cloud replacement during an open strength dialog, and reject saving a stale/already completed goal.
+
+## Verification
+59 local regression/unit checks (including Home checkbox wiring, actual result validation, achievement save, duplicate/stale target rejection, rotation, and baseline preservation), JavaScript syntax and mock Supabase upgrade/retry all passed. Live browser/iPhone and real Supabase/Garmin were not tested. After deployment, try opening a Home checkbox and cancelling; the milestone should remain outstanding. Only record genuine achievements.
+
+---
+
 # Hockey Track v1.9.5 — strength development + recovery and exposure improvements
 
 ## Upgrade from v1.9.2, v1.9.3 or v1.9.4

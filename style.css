@@ -134,3 +134,27 @@ main{padding-bottom:calc(184px + env(safe-area-inset-bottom))!important}.fab[hid
 .status-label.modified{background:#ebdff6;color:#674091}.status-label.progress{background:#f9e8cf;color:#895819}
 .str-summary{display:flex;align-items:center;gap:12px;background:var(--soft,#eaf2f8);padding:14px;border-radius:16px;margin:10px 0}.str-summary strong{font-size:36px;line-height:1;color:var(--blue,#347fbe)}.str-summary span{font-weight:650}.str-focus-mini,.str-history{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line,#d8e2ed)}.str-group,.str-exercise{border:1px solid var(--line,#d8e2ed);border-radius:12px;padding:12px;margin:8px 0}.str-group summary,.str-exercise summary{cursor:pointer;font-weight:700}.str-group summary small,.str-exercise summary small{display:block;font-weight:400;margin:4px 0 0}.str-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.str-fields label{min-width:0}.str-fields input{width:100%;min-width:0}.str-milestone{border:1px solid var(--line,#d8e2ed);border-left:4px solid #347fbe;border-radius:12px;padding:12px;margin:10px 0}.str-milestone small{display:block;margin-top:5px}.str-milestone p{font-weight:600;margin:10px 0}.str-milestone .row{flex-wrap:wrap;justify-content:flex-start}.str-dialog{max-height:85dvh;max-width:min(94vw,560px);overflow:auto}.str-celebrate{position:fixed;z-index:9999;left:50%;top:15%;transform:translateX(-50%);width:min(90vw,360px);background:#132d4e;color:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 10px 40px #0004;overflow:visible;pointer-events:none}.str-celebrate strong,.str-celebrate small{display:block;color:white}.str-celebrate i{position:absolute;top:0;left:var(--x);width:8px;height:12px;animation:str-confetti 1.6s var(--delay) ease-out forwards}@keyframes str-confetti{from{transform:translateY(-25px) rotate(0);opacity:1}to{transform:translateY(60vh) rotate(var(--r));opacity:0}}@media(max-width:480px){.str-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.str-celebrate i{display:none}}
 .str-summary{background:var(--bg);color:var(--ink)}.str-summary strong{color:var(--teal)}.drill-live.modified{border-left-color:#8352b0}.drill-live.progress{border-left-color:#d89a39}
+
+/* Home milestone completion: check opens an achievement form, not an instant completion. */
+.str-home-milestone{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:start;padding:12px 0}
+.str-home-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.str-home-info b{line-height:1.3}
+.str-priority-reason{color:var(--teal,#347fbe);font-size:.79rem}
+.str-home-tick{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;cursor:pointer;margin:0}
+.str-home-tick input[type=checkbox]{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:44px;height:44px;margin:0;opacity:0;cursor:pointer}
+.str-home-tick-text{display:flex;align-items:center;justify-content:center;width:25px;height:25px;color:transparent;border:2px solid var(--muted,#647f99);border-radius:7px;font-size:19px;font-weight:800;pointer-events:none}
+.str-home-tick input:checked+.str-home-tick-text,.str-home-tick input:active+.str-home-tick-text{background:#347fbe;border-color:#347fbe;color:white}
+.str-home-tick input:focus-visible+.str-home-tick-text{outline:3px solid #347fbe;outline-offset:4px}
+.str-achievement-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.str-achievement-fields label{min-width:0}
+.str-achievement-fields input{width:100%;min-width:0}
+
+/* Home rest day mirrors a scheduled activity without exposing the full checklist until requested. */
+.home-rest-card{border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:12px;margin-top:8px}
+.home-rest-card .rest-card{margin:0 0 8px;border:0;padding:6px 0;background:transparent}
+.home-rest-details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;border-radius:12px;padding:10px 14px;background:var(--teal);color:#fff;font-weight:650;box-sizing:border-box}
+.home-rest-details>summary::-webkit-details-marker{display:none}
+.home-rest-details>summary::after{content:'+';font-weight:700;font-size:1.2rem}
+.home-rest-details[open]>summary::after{content:'−'}
+.home-rest-details>summary:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
+.home-rest-card>button{margin-top:8px}

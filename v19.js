@@ -144,9 +144,21 @@ function restWellbeingMenu(r){
 }
 
 function restPhotoButton(d){const r=data.restQuality?.[d];return r?.confirmed||r?.photo?'<button type="button" class="secondary compact" data-rest-photo="'+esc(d)+'">'+(r.photo?'View / edit photo':'Add photo')+'</button>':'';}
-function restDayCard(d){
+function restDayHeader(d){
+ const done=restDone(d),future=d>today();
+ return '<div class="rest-card"><b>'+activityIcon('Rest')+' Full rest day</b><span class="status-label '+(done?'done':future?'future':'due')+'">'+(done?'Completed':future?'Planned':'Outstanding')+'</span></div>';
+}
+function restDayForm(d){
  const r=data.restQuality?.[d]||{},done=restDone(d),future=d>today();
- return '<div class="rest-card"><b>'+activityIcon('Rest')+' Full rest day</b><span class="status-label '+(done?'done':future?'future':'due')+'">'+(done?'Completed':future?'Planned':'Outstanding')+'</span></div><form id="restQualityForm" class="rest-habit-form"><input type="hidden" name="date" value="'+esc(d)+'"><fieldset '+(future?'disabled':'')+'><legend>Optional recovery habits</legend>'+restHabitCheckboxes(restHabits,r)+restWellbeingMenu(r)+'<button type="submit">'+(done?'Save rest day updates':'Complete rest day')+'</button></fieldset></form>'+(future?'<p class="muted">Complete this rest day on or after '+esc(shortDate(d))+'.</p>':'')+'<p class="muted">All activities are optional. Doing nothing is a valid rest day; no training load is added.</p>'+restPhotoButton(d);
+ return '<form id="restQualityForm" class="rest-habit-form"><input type="hidden" name="date" value="'+esc(d)+'"><fieldset '+(future?'disabled':'')+'><legend>Optional recovery habits</legend>'+restHabitCheckboxes(restHabits,r)+restWellbeingMenu(r)+'<button type="submit">'+(done?'Save rest day updates':'Complete rest day')+'</button></fieldset></form>'+(future?'<p class="muted">Complete this rest day on or after '+esc(shortDate(d))+'.</p>':'')+'<p class="muted">All activities are optional. Doing nothing is a valid rest day; no training load is added.</p>';
+}
+function restDayCard(d){
+ return restDayHeader(d)+restDayForm(d)+restPhotoButton(d);
+}
+function homeRestDayCard(d=today()){
+ if(d!==today()||!rests().includes(d)||!fullRest(d))return '';
+ const done=restDone(d);
+ return '<article class="home-rest-card">'+restDayHeader(d)+'<details class="home-rest-details"><summary>'+(done?'Review / edit rest day':'Complete rest day')+'</summary>'+restDayForm(d)+'</details>'+restPhotoButton(d)+'</article>';
 }
 function recordRestDay(v){
  const d=String(v.date||'');
